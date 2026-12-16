@@ -20,3 +20,7 @@ Rooms expire after 24 hours without a game action. Live seats refresh roughly ev
 ## Admin console
 
 The admin page is at /admin.html. In the Vercel project, set GAME_NIGHT_ADMIN_PASSWORD as a sensitive production environment variable. Use a unique password of at least 20 characters and redeploy. The dashboard uses a secure four-hour session cookie. It shows room activity, seats, balances, and public results. It can post help, trigger table effects, pause play, and close a room. Private hands and seat tokens are excluded from the dashboard.
+
+## Player accounts
+
+Use /account.html to register or sign in. Signed-in online Teen Patti and roulette use the same fictional wallet. Guest and same-device play use separate balances. Statements retain the most recent 200 entries. The admin dashboard can credit a wallet by username. Room and wallet changes that move chips are committed atomically.

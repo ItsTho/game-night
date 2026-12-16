@@ -128,3 +128,43 @@ test('admin commands require credentials and never return private cards',async()
   await send(admin,{action:'close',code},cookie);
   assert.equal((await send(room,{action:'state',code,token})).status,410);
 });
+
+test('one player wallet follows Teen Patti and roulette and records admin credit',async()=>{
+  const {playerHandler}=await import('../api/player.mjs');
+  const {roomHandler}=await import('../api/room.mjs');
+  const {adminHandler}=await import('../api/admin.mjs');
+  const {memoryStore}=await import('./preview.mjs');
+  const store=memoryStore();
+  const player=playerHandler(store);
+  const room=roomHandler(store);
+  const admin=adminHandler(store,()=> 'test-only-password-at-least-twenty');
+  const send=(handler,body,cookie='')=>handler.fetch(new Request('https://game.example/api/',{
+    method:'POST',headers:{'Content-Type':'application/json',cookie},body:JSON.stringify(body)
+  }));
+  const registration=await send(player,{action:'register',username:'test_seat',password:'test-password-not-real'});
+  assert.equal(registration.status,200);
+  const playerCookie=registration.headers.get('set-cookie').split(';')[0];
+  assert.equal((await send(player,{action:'login',username:'test_seat',password:'incorrect'})).status,401);
+  const adminLogin=await send(admin,{action:'login',password:'test-only-password-at-least-twenty'});
+  const adminCookie=adminLogin.headers.get('set-cookie').split(';')[0];
+  const credit=await send(admin,{action:'credit',username:'test_seat',amount:5000},adminCookie);
+  assert.equal((await credit.json()).wallet.balance,6000);
+  const {code,token}=await (await send(room,{action:'create'},playerCookie)).json();
+  const guest=await (await send(room,{action:'join',code,name:'Friend'})).json();
+  assert.equal((await send(room,{action:'deal',code,token})).status,403);
+  assert.equal((await send(room,{action:'deal',code,token},playerCookie)).status,200);
+  const raised=await (await send(room,{action:'raise',code,token,amount:1000},playerCookie)).json();
+  assert.equal(raised.room.players.find(p=>p.self).balance,5500);
+  const spin={action:'spin',operation:'a'.repeat(32),wagers:{red:50}};
+  const played=await send(player,spin,playerCookie);
+  assert.equal(played.status,200);
+  const {wallet,spin:result}=await played.json();
+  assert.equal(wallet.balance,5500-50+result.won);
+  assert.ok(wallet.entries.some(e=>e.game==='Teen Patti'&&e.delta===-500));
+  assert.ok(wallet.entries.some(e=>e.game==='Roulette'&&e.delta===-50));
+  assert.ok(wallet.entries.some(e=>e.game==='Admin'&&e.delta===5000));
+  const retry=await (await send(player,spin,playerCookie)).json();
+  assert.equal(retry.wallet.balance,wallet.balance);
+  assert.equal(retry.spin.number,result.number);
+  assert.equal((await send(room,{action:'call',code,token:guest.token})).status,200);
+});

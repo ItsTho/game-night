@@ -5,7 +5,7 @@
 <section id="sign-in" class="lobby"><div><h2>Administrator sign-in</h2><p>Watch activity and manage rooms.</p></div><form id="login-form"><label>Admin password<input id="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form></section>
 <section id="dashboard" hidden>
 <div class="room-bar"><h2>Rooms</h2><div class="buttons"><button class="secondary" id="refresh">Refresh</button><button class="secondary" id="logout">Sign out</button></div></div>
-<div class="admin-grid">
+<section class="directory"><h2>Credit player wallet</h2><form id="credit-form"><label>Username<input id="credit-name" required minlength="3" maxlength="24" autocapitalize="none"></label><label>Fictional chips<input id="credit-amount" type="number" inputmode="numeric" min="1" max="1000000" required></label><button>Add chips</button></form><p id="credit-result" role="status"></p></section><div class="admin-grid">
 <div class="directory"><ul id="rooms"></ul><p id="empty-rooms">No active rooms.</p><button id="more" class="secondary" hidden>More rooms</button></div>
 <div class="directory" id="monitor" hidden>
 <h2 id="watch-title"></h2><p id="watch-summary"></p><ul id="players-admin"></ul>
@@ -14,4 +14,5 @@
 <p id="last-notice"></p></div>
 </div></section>
 <p id="admin-status" role="status"></p>
-</main><script type="module" src="/admin.js"></script></body></html>
+</main><script type="module" src="/admin.js?v=2"></script></body></html>
+

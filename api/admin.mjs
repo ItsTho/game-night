@@ -1,5 +1,6 @@
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {json,key,redis,swap,ttl} from './room.mjs';
+import {accountName,editWallet,post} from '../server/wallet.mjs';
 
 const sessionAge=4*60*60;
 const matchCode=/^(?:[0-9]{6}|[A-F0-9]{8})$/;
@@ -62,7 +63,7 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
     if(!secret||secret.length<20)return json({error:'Admin login has not been configured.'},503);
     try{
       if(Number(request.headers.get('content-length'))>4096)return json({error:'Request too large.'},413);
-      const {action,password,code,message,cursor='0'}=await request.json();
+      const {action,password,code,message,username,amount,cursor='0'}=await request.json();
       if(action==='login'){
         const ip=(request.headers.get('x-vercel-forwarded-for')??request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim();
         const bucket='game-night:admin-attempts:'+digest(ip).toString('hex');
@@ -72,6 +73,11 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
       }
       if(!validSession(request,secret))return json({error:'Sign in as an administrator.'},401);
       if(action==='logout')return cookieResponse('',0);
+      if(action==='credit'){
+        if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return json({error:'Enter a credit from ₹1 to ₹10,00,000.'},400);
+        const name=accountName(username);
+        return json(await editWallet(store,name,account=>post(account,amount,'Admin','Chip credit')));
+      }
       if(action==='rooms'){
         if(typeof cursor!=='string'||!/^\d{1,24}$/.test(cursor))return json({error:'Invalid room cursor.'},400);
         const [next,keys]=await store(['SCAN',cursor,'MATCH','game-night:v1:*','COUNT',100]);
@@ -99,3 +105,4 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
   }};
 }
 export default adminHandler();
+

@@ -1,0 +1,9 @@
+#wallet-balance{display:block;color:#ffdf9d;font:clamp(36px,8vw,70px) Georgia,serif}
+.activity-heading{margin-top:18px}
+#transactions{margin:0;padding:0;list-style:none}
+#transactions li{align-items:start;gap:10px}
+#transactions li strong,#transactions li small{display:block}
+#transactions .credit{color:#c4e9ae}
+#transactions .debit{color:#ffaf9c}
+#account-status{color:#ffda9e;margin-top:10px}
+@media(max-width:500px){#account-form label{flex-basis:100%}}

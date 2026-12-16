@@ -104,3 +104,12 @@ $('notice-form').addEventListener('submit',event=>{
 });
 setInterval(()=>{if(signedIn&&!document.hidden&&selected)run(refreshWatch,{quiet:true});},2500);
 run(()=>refreshRooms(),{quiet:true});
+
+$('credit-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  run(async()=>{
+    const {wallet}=await api('credit',{username:$('credit-name').value,amount:Number($('credit-amount').value)});
+    $('credit-result').textContent='Credit added. '+wallet.username+' now has '+format(wallet.balance)+'.';
+    $('credit-amount').value='';
+  });
+});

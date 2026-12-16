@@ -137,6 +137,7 @@ export function view(room,id) {
       ...(room.phase==='finished' && room.result.reveal && !p.folded && p.hand ? {shown:p.hand,rank:rank(p.hand)[0]} : {})
     })),
     own: {
+      wallet:!!own.account,
       active:room.phase==='playing' && !own.folded,
       due:cost(own,room.level),
       cards:own.seen ? own.hand : null,
@@ -144,6 +145,7 @@ export function view(room,id) {
     }
   };
 }
+
 
 
 

@@ -1,3 +1,4 @@
+import {playerAPI,playerWallet} from './player-api.mjs';
 import {wheel,color,bets,payout,spinNumber} from './roulette-game.mjs';
 const $=id=>document.getElementById(id);
 const format=value=>'₹'+value.toLocaleString('en-IN');
@@ -10,6 +11,8 @@ try {
   }
 } catch {}
 let wagers={};
+let wallet;
+let pending;
 let moves=[];
 let selected=10;
 let locked=false;
@@ -20,7 +23,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const mobile=matchMedia('(max-width:440px)');
 const activeStake=()=>Object.values(wagers).reduce((total,value)=>total+value,0);
 function save(){
-  try{localStorage.setItem(storageKey,JSON.stringify(ledger));}catch{}
+  if(!wallet)try{localStorage.setItem(storageKey,JSON.stringify(ledger));}catch{}
 }
 function drawWheel(){
   $('wheel').style.background='conic-gradient(from '+(-step/2)+'deg,'+
@@ -41,7 +44,7 @@ function cell(id){
   item.dataset.bet=id;
   if(id.startsWith('column'))item.setAttribute('aria-label','Column '+({0:3,1:1,2:2}[id.slice(6)])+' · 2 to 1');
   item.addEventListener('click',()=>{
-    if(locked)return;
+    if(locked||pending)return;
     if(selected>ledger.balance-activeStake()){
       $('spin-status').textContent='Not enough balance for that chip.';
       return;
@@ -78,20 +81,20 @@ function drawBoard(){
 }
 function render(){
   const stake=activeStake();
-  $('balance').textContent=format(ledger.balance-stake);
+  $('balance').textContent=format(Math.max(0,ledger.balance-stake));
   $('stake').textContent=format(stake);
   $('spin').disabled=locked||stake===0;
   $('undo').disabled=locked||!moves.length;
   $('clear').disabled=locked||!moves.length;
   for(const item of document.querySelectorAll('[data-bet]')){
     const id=item.dataset.bet;
-    item.disabled=locked;
+    item.disabled=locked||!!pending;
     if(wagers[id])item.dataset.stake=format(wagers[id]);else delete item.dataset.stake;
     item.classList.toggle('hit',landing!==null&&bets[id].hit(landing));
   }
   for(const item of $('chips').children){
     item.setAttribute('aria-pressed',String(Number(item.dataset.amount)===selected));
-    item.disabled=locked;
+    item.disabled=locked||!!pending;
   }
   $('history').replaceChildren(...ledger.history.map(n=>{
     const result=document.createElement('b');
@@ -107,7 +110,7 @@ for(const amount of [5,10,25,50,100]){
 for(const id of ['dozen1','dozen2','dozen3'])$('dozens').append(cell(id));
 for(const id of ['low','even','red','black','odd','high'])$('outside').append(cell(id));
 $('undo').addEventListener('click',()=>{
-  if(locked||!moves.length)return;
+  if(locked||pending||!moves.length)return;
   const [id,amount]=moves.pop();
   wagers[id]-=amount;
   if(!wagers[id])delete wagers[id];
@@ -115,7 +118,7 @@ $('undo').addEventListener('click',()=>{
   render();
 });
 $('clear').addEventListener('click',()=>{
-  if(locked)return;
+  if(locked||pending)return;
   wagers={};moves=[];
   $('spin-status').textContent='Betting grid cleared.';
   render();
@@ -126,7 +129,27 @@ $('spin').addEventListener('click',async()=>{
   locked=true;landing=null;
   $('spin-status').textContent='The wheel is spinning…';
   render();
-  const result=spinNumber();
+  let result,won;
+  if(wallet){
+    pending??=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+    try{
+      const data=await playerAPI('spin',{wagers,operation:pending});
+      wallet=data.wallet;
+      ledger.balance=wallet.balance;
+      result=data.spin.number;
+      won=data.spin.won;
+      pending=null;
+    }catch(error){
+      if(error.status===400||error.status===401)pending=null;
+      locked=false;
+      $('spin-status').textContent=pending?'Connection lost. Tap Retry spin to retrieve the same result.':error.message;
+      render();
+      return;
+    }
+  }else{
+    result=spinNumber();
+    won=payout(wagers,result);
+  }
   const desired=(360-wheel.indexOf(result)*step)%360;
   const target=rotation+1800+(desired-rotation%360+360)%360;
   const duration=reduced.matches?0:2600;
@@ -140,8 +163,7 @@ $('spin').addEventListener('click',async()=>{
   rotation=target%360;
   rotor.getAnimations?.().forEach(animation=>animation.cancel());
   rotor.style.transform='rotate('+rotation+'deg)';
-  const won=payout(wagers,result);
-  ledger.balance+=won-stake;
+  if(!wallet)ledger.balance+=won-stake;
   ledger.history=[result,...ledger.history].slice(0,10);
   save();
   wagers={};moves=[];locked=false;landing=result;
@@ -151,5 +173,30 @@ $('spin').addEventListener('click',async()=>{
 });
 if(mobile.addEventListener)mobile.addEventListener('change',drawBoard);
 else mobile.addListener(drawBoard);
+async function refreshWallet(initial=false){
+  if(locked||pending)return;
+  try{
+    const current=await playerWallet();
+    if((locked&&!initial)||pending||!current)return;
+    wallet=current;
+    ledger.balance=wallet.balance;
+    $('wallet-link').textContent=wallet.username+' · Wallet';
+    render();
+  }catch(error){
+    if(initial){
+      $('spin-status').textContent='Could not check your wallet. Refresh before placing a bet.';
+      throw error;
+    }
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWallet();});
 drawWheel();
+locked=true;
 drawBoard();
+try{
+  await refreshWallet(true);
+  locked=false;
+  render();
+}catch{}
+
+

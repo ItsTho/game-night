@@ -1,3 +1,4 @@
+import {playerWallet} from './player-api.mjs';
 import {act,advance,create,join,nameOf,view} from './game.mjs';
 const newSeatId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2,'0')).join('');
 const localMode = new URLSearchParams(location.search).get('mode') === 'local';
@@ -211,6 +212,8 @@ function render() {
     picker.replaceChildren(...localRoom.players.map(p=>new Option(p.name,p.id,false,p.id===localPlayer)));
   }
   $('seat-count').textContent=room.players.length+' / 8 seats';
+  $('wallet-mode').textContent=room.own.wallet?'Shared wallet':'Guest balance';
+  $('wallet-mode').hidden=localMode;
   const nextPot=format(room.pot);
   if($('pot').textContent!==nextPot && room.pot>0 && renderedPhase==='playing'){
     if(typeof document.getElementById("pot").animate==='function' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -464,4 +467,12 @@ if(!localMode){
   loadRooms();
   setInterval(()=>{if(!document.hidden)loadRooms();},12000);
 }
+
+
+if(!localMode)playerWallet().then(wallet=>{
+  if(!wallet)return;
+  $('wallet-link').textContent=wallet.username+' · Wallet';
+  $('name').value=wallet.username;
+  $('name').readOnly=true;
+}).catch(()=>{});
 
