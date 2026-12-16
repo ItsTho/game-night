@@ -174,7 +174,7 @@ $('spin').addEventListener('click',async()=>{
 if(mobile.addEventListener)mobile.addEventListener('change',drawBoard);
 else mobile.addListener(drawBoard);
 async function refreshWallet(initial=false){
-  if(locked||pending)return;
+  if((locked&&!initial)||pending)return;
   try{
     const current=await playerWallet();
     if((locked&&!initial)||pending||!current)return;
@@ -198,5 +198,6 @@ try{
   locked=false;
   render();
 }catch{}
+
 
 
