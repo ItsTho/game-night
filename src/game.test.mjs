@@ -24,7 +24,7 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
   const guest=await api('join',{code:host.code,name:'Friend'});
   const H={code:host.code,token:host.token};
   const G={code:host.code,token:guest.token};
-  await api('state',{...H,token:'a'.repeat(48)},400);
+  await api('state',{...H,token:'a'.repeat(48)},403);
   const dealt=(await api('deal',H)).room;
   const late=await api('join',{code:host.code,name:'Late'});
   assert.equal(late.room.own.active,false);
@@ -75,3 +75,4 @@ test('automatic deals wait for two seats and leave time for the result',async()=
   const trio=[{rank:14,suit:'♠'},{rank:14,suit:'♥'},{rank:14,suit:'♦'}];
   assert.equal(rank(trio)[0],'Trio');
 });
+

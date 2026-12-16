@@ -1,4 +1,5 @@
 import {act,advance,create,join,nameOf,view} from './game.mjs';
+const newSeatId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2,'0')).join('');
 const localMode = new URLSearchParams(location.search).get('mode') === 'local';
 let localRoom;
 let localPlayer;
@@ -12,7 +13,7 @@ function saveLocal() {
 function localAction(body) {
   switch (body.action) {
     case 'create':
-      localPlayer=crypto.randomUUID();
+      localPlayer=newSeatId();
       localRoom=create(localPlayer,nameOf(body.name));
       saveLocal();
       return {code:'LOCAL',token:localPlayer,room:view(localRoom,localPlayer)};
@@ -84,10 +85,22 @@ if (invite) {
 }
 async function api(body) {
   if (localMode) return localAction(body);
-  const response = await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
-  const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error),{status:response.status});
-  return result;
+  const controller=typeof AbortController==='function' ? new AbortController() : null;
+  const timer=controller ? setTimeout(()=>controller.abort(),8000) : null;
+  try {
+    const response=await fetch('/api/room',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+      ...(controller ? {signal:controller.signal} : {})
+    });
+    const result=await response.json().catch(()=>({error:'The room service returned an unexpected response. Try again.'}));
+    if(!response.ok || result.error) throw Object.assign(new Error(result.error),{status:response.status});
+    return result;
+  } catch(error) {
+    if(error.name==='AbortError') throw new Error('The room timed out. Check your connection and try again.');
+    throw error;
+  } finally {
+    if(timer!==null)clearTimeout(timer);
+  }
 }
 function cards(container, hand, backs=false) {
   container.replaceChildren();
@@ -104,7 +117,7 @@ function cards(container, hand, backs=false) {
   }
 }
 function dealAnimation() {
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if(typeof Element.prototype.animate!=='function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const flight=$('deal-motion');
   flight.replaceChildren();
   const bounds=flight.getBoundingClientRect();
@@ -148,7 +161,7 @@ function render() {
   $('seat-count').textContent=room.players.length+' / 8 seats';
   const nextPot=format(room.pot);
   if($('pot').textContent!==nextPot && room.pot>0 && renderedPhase==='playing'){
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(typeof document.getElementById("pot").animate==='function' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
       $('pot').animate([{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:260,easing:'ease-out'});
     }
     playCue('bet');
@@ -215,15 +228,22 @@ function removeSession() {
   renderedPhase=undefined;
   animatedHand=undefined;
   document.querySelector('.felt').classList.remove('dealing','settled');
+  document.getElementById("invite-fallback").hidden=true;
   try {sessionStorage.removeItem(localMode?localKey:'game-night-room');} catch {}
   render();
+}
+let pressedEntryButton;
+for(const id of ['create-room','join-room']){
+  $(id).addEventListener('click',()=>{pressedEntryButton=$(id).value;});
 }
 $('entry').addEventListener('submit',async event=>{
   event.preventDefault();
   if(busy)return;
   busy=true;
   try{
-    const result=await api({action:event.submitter?.value ?? 'join',name:$('name').value,code:$('code').value.trim().toUpperCase()});
+    const action=event.submitter?.value ?? pressedEntryButton ?? (invite && !localMode ? 'join' : 'create');
+    pressedEntryButton=undefined;
+    const result=await api({action,name:$('name').value,code:$('code').value.trim().toUpperCase()});
     session={code:result.code,token:result.token};
     if(!localMode)try{sessionStorage.setItem('game-night-room',JSON.stringify(session));}catch{}
     room=result.room;say('');
@@ -234,7 +254,7 @@ async function sync(action='state',amount) {
   if(!session || busy || (action==='state' && reading))return;
   const current=++revision;
   const mutation=action!=='state';
-  if(mutation){busy=true;render();} else reading=true;
+  if(mutation)busy=true; else reading=true;
   try {
     const result=await api({...session,action,amount});
     if(current!==revision)return;
@@ -244,7 +264,7 @@ async function sync(action='state',amount) {
     if(mutation||$('message').dataset.offline){say('');delete $('message').dataset.offline;}
   }catch(error){
     if(current!==revision)return;
-    if([404,410].includes(error.status))removeSession();
+    if([403,404,410].includes(error.status))removeSession();
     if(!error.status||error.status>=500){
       connected=false;
       $('message').dataset.offline='true';
@@ -257,8 +277,13 @@ async function sync(action='state',amount) {
 }
 for(const button of document.querySelectorAll('[data-action]')){
   button.addEventListener('click',()=>{
-    if(button.dataset.action==='raise'&&!$('amount').reportValidity())return;
-    sync(button.dataset.action,$('amount').valueAsNumber);
+    const amount=Number($('amount').value);
+    if(button.dataset.action==='raise' && (!Number.isInteger(amount)||amount<1||amount>100000)){
+      say('Enter a whole raise between ₹1 and ₹1,00,000.');
+      $('amount').focus();
+      return;
+    }
+    sync(button.dataset.action,amount);
   });
 }
 $('auto').addEventListener('change',()=>sync('auto'));
@@ -266,6 +291,8 @@ $('leave').addEventListener('click',()=>{if(busy)return;removeSession();history.
 $('invite').addEventListener('click',async()=>{
   const url=new URL(location.pathname,location.origin);
   url.searchParams.set('room',session.code);
+  document.getElementById("invite-fallback").hidden=false;
+  document.getElementById("invite-url").value=url.href;
   try{
     if(navigator.share)await navigator.share({title:'Join my Teen Patti table',url:url.href});
     else {await navigator.clipboard.writeText(url.href);say('Invite link copied.');}
@@ -291,7 +318,7 @@ if(localMode){
   $('local-seats').addEventListener('submit',event=>{
     event.preventDefault();
     try{
-      join(localRoom,crypto.randomUUID(),nameOf($('local-name').value));
+      join(localRoom,newSeatId(),nameOf($('local-name').value));
       $('local-name').value='';
       saveLocal();
       sync();
@@ -304,8 +331,6 @@ if(localMode){
     saveLocal();
     sync();
   });
-} else {
-
 }
 setInterval(()=>{
   if(document.hidden)return;
@@ -316,6 +341,8 @@ if(!localMode)setInterval(()=>{if(!document.hidden)sync();},1800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
+
 
 
 

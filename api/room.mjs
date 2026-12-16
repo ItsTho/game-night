@@ -63,12 +63,14 @@ return {async fetch(request) {
     }
     return json({error:'The table changed. Try again.'},409);
   } catch(error) {
+    if(error.message==='Join the room first.') return json({error:error.message},403);
     return json({error:error instanceof SyntaxError ? 'Invalid request.' : error.message},400);
   }
 }};
 
 }
 export default roomHandler();
+
 
 
 
