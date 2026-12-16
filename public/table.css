@@ -165,3 +165,13 @@ header nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .table{inset:6px 3%}
 }
 @media(prefers-reduced-motion:reduce){.seat.winner .seat-monogram{animation:none}}
+
+.directory{margin:14px 0 0;padding:16px;border:1px solid #795442;border-radius:14px;background:linear-gradient(130deg,#2d1d19,#1b1313)}
+.directory-header,.directory li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#room-list-status{color:#c4a99c;font-size:13px;margin-top:6px}
+#room-list{padding:0;margin:0;list-style:none}
+.directory li{padding-top:10px;margin-top:10px;border-top:1px solid #624334}
+.directory li small{display:block;color:#d9b99d;font-size:12px}
+.directory li button{min-width:70px}
+#listing-setting{flex-basis:100%;min-height:34px;justify-content:flex-start}
+@media(max-width:650px){.directory{padding:12px}#entry{scroll-margin-top:12px}.directory li button{min-height:46px}}

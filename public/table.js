@@ -39,6 +39,7 @@ let privateHand = false;
 let connected = true;
 let revision = 0;
 let reading = false;
+let listing = false;
 let renderedPhase;
 let animatedHand;
 let audio;
@@ -174,6 +175,7 @@ $('amount').addEventListener('input',updateRaiseQuote);
 function render() {
   $('lobby').hidden=!!room;
   $('game').hidden=!room;
+  $('directory').hidden=localMode||!!room;
   if(!room) return;
   $('room-code').textContent=localMode?'Shared device':'Room '+session.code;
   $('connection').textContent=localMode?'Local':connected?'Live':'Reconnecting…';
@@ -268,7 +270,7 @@ $('entry').addEventListener('submit',async event=>{
   try{
     const action=event.submitter?.value ?? pressedEntryButton ?? (invite && !localMode ? 'join' : 'create');
     pressedEntryButton=undefined;
-    const result=await api({action,name:$('name').value,code:$('code').value.trim().toUpperCase()});
+    const result=await api({action,name:$('name').value,code:$('code').value.trim().toUpperCase(),listed:$('make-listed').checked});
     session={code:result.code,token:result.token};
     if(!localMode)try{sessionStorage.setItem('game-night-room',JSON.stringify(session));}catch{}
     room=result.room;say('');
@@ -386,3 +388,51 @@ sync();
 
 
 
+
+async function loadRooms(){
+  if(localMode||room||listing)return;
+  listing=true;
+  $('refresh-rooms').disabled=true;
+  try {
+    const {rooms}=await api({action:'list'});
+    const items=rooms.map(entry=>{
+      const row=document.createElement('li');
+      const description=document.createElement('div');
+      const name=document.createElement('strong');
+      name.textContent='Room '+entry.code;
+      const detail=document.createElement('small');
+      detail.textContent=entry.seats+'/8 seats · '+(entry.playing?'Hand in progress':'Waiting for players');
+      description.append(name,detail);
+      const join=document.createElement('button');
+      join.type='button';
+      join.textContent=entry.seats>=8?'Full':'Join';
+      join.disabled=entry.seats>=8;
+      join.setAttribute('aria-label','Join room '+entry.code);
+      join.addEventListener('click',()=>{
+        $('code').value=entry.code;
+        if(!$('name').value.trim()){
+          $('name').focus();
+          say('Enter your name, then tap Join room.');
+          return;
+        }
+        $('join-room').click();
+      });
+      row.append(description,join);
+      return row;
+    });
+    $('room-list').replaceChildren(...items);
+    $('room-list-status').textContent=rooms.length?rooms.length+' listed '+(rooms.length===1?'room':'rooms'):
+      'No listed rooms right now. Create one or join with an invite code.';
+  }catch(error){
+    $('room-list-status').textContent='Could not refresh the room list. Tap Refresh to try again.';
+  }finally{
+    listing=false;
+    $('refresh-rooms').disabled=false;
+  }
+}
+$('refresh-rooms').addEventListener('click',loadRooms);
+window.addEventListener('online',()=>{sync();loadRooms();});
+if(!localMode){
+  loadRooms();
+  setInterval(()=>{if(!document.hidden)loadRooms();},12000);
+}

@@ -3,6 +3,19 @@ import {act,advance,create,join,nameOf,view} from '../src/game.mjs';
 
 const ttl = 86400;
 const key = code => 'game-night:v1:' + code;
+const directory = 'game-night:directory:v1';
+const publish = "if not redis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2],'NX') then return 0 end redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',ARGV[4]); redis.call('ZADD',KEYS[2],ARGV[5],ARGV[3]); return 1";
+async function listRooms(store) {
+  const codes=await store(['ZREVRANGEBYSCORE',directory,'+inf',Date.now(),'LIMIT',0,100]);
+  if(!codes?.length)return [];
+  const rows=await store(['MGET',...codes.map(key)]);
+  return rows.flatMap((raw,index)=>{
+    if(!raw)return [];
+    const room=JSON.parse(raw);
+    if(!room.listed)return [];
+    return [{code:codes[index],seats:room.players.length,playing:room.phase==='playing'}];
+  });
+}
 async function redis(command) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -25,6 +38,7 @@ return {async fetch(request) {
     if(Number(request.headers.get('content-length'))>4096) return json({error:'Request too large.'},413);
     const body=await request.json();
     const {action,code,token,amount}=body;
+    if(action==='list') return json({rooms:await listRooms(store)});
     if(code==='220066') return json({error:'Room 220066 is no longer available.'},410);
     const id=randomBytes(24).toString('hex');
     if(action==='create'){
@@ -36,7 +50,12 @@ return {async fetch(request) {
         }
         const code=chosen || randomBytes(4).toString('hex').toUpperCase();
         const room=create(id,name);
-        if(await store(['SET',key(code),JSON.stringify(room),'EX',ttl,'NX'])) return json({code,token:id,room:view(room,id)});
+        room.listed=body.listed===true;
+        const now=Date.now();
+        const stored=room.listed
+          ? await store(['EVAL',publish,2,key(code),directory,JSON.stringify(room),ttl,code,now,now+ttl*1000])
+          : await store(['SET',key(code),JSON.stringify(room),'EX',ttl,'NX']);
+        if(stored) return json({code,token:id,room:view(room,id)});
         if(chosen) return json({error:'That room code is already in use. Join it or clear the code to create another.'},409);
       }
       throw new Error('Could not create a room. Try again.');
@@ -70,6 +89,7 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 
 
 

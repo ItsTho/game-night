@@ -17,8 +17,11 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
   }
   await api('create',{name:'Host',code:'220066'},410);
   await api('join',{name:'Guest',code:'220066'},410);
-  const host=await api('create',{name:'Host',code:'561037'});
+  const host=await api('create',{name:'Host',code:'561037',listed:true});
   assert.equal(host.code,'561037');
+  await api('create',{name:'Private Host'});
+  const directory=await api('list');
+  assert.deepEqual(directory.rooms,[{code:'561037',seats:1,playing:false}]);
   await api('create',{name:'Second Host',code:'561037'},409);
   await api('create',{name:'Second Host',code:'12345'},400);
   const guest=await api('join',{code:host.code,name:'Friend'});
@@ -75,4 +78,5 @@ test('automatic deals wait for two seats and leave time for the result',async()=
   const trio=[{rank:14,suit:'♠'},{rank:14,suit:'♥'},{rank:14,suit:'♦'}];
   assert.equal(rank(trio)[0],'Trio');
 });
+
 

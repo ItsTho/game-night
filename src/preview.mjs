@@ -4,7 +4,21 @@ import {roomHandler} from '../api/room.mjs';
 
 export function memoryStore() {
   const rooms = new Map();
+  const listed = new Map();
   return async ([command, ...args]) => {
+    if (command==='ZREVRANGEBYSCORE') {
+      return [...listed].filter(([,expires])=>expires>=Number(args[2]))
+        .sort((a,b)=>b[1]-a[1]).slice(0,100).map(([code])=>code);
+    }
+    if (command==='MGET') return args.map(key=>rooms.get(key)??null);
+    if (command==='EVAL' && args[1]===2) {
+      const [,,key,,raw,,code,now,expires]=args;
+      if(rooms.has(key))return 0;
+      rooms.set(key,raw);
+      for(const [id,until] of listed)if(until<=now)listed.delete(id);
+      listed.set(code,expires);
+      return 1;
+    }
     if (command==='GET') return rooms.get(args[0]) ?? null;
     if (command==='SET') {
       if(rooms.has(args[0])) return null;
@@ -43,5 +57,6 @@ export const previewServer = () => {
     }catch{res.writeHead(500).end();}
   });
 };
+
 
 
