@@ -7,7 +7,9 @@ function render(wallet){
   $('access').hidden=!!wallet;
   $('statement').hidden=!wallet;
   if(!wallet)return;
-  $('player').textContent=wallet.username;
+  $('player').textContent=wallet.displayName??wallet.username;
+  $('refill-note').hidden=!wallet.refill;
+  $('refill-note').textContent=wallet.refill?'Practice refill · '+format(wallet.refill):'';
   $('wallet-balance').textContent=format(wallet.balance);
   entries.replaceChildren(...wallet.entries.map(entry=>{
     const row=document.createElement('li');
@@ -41,3 +43,4 @@ $('account-form').addEventListener('submit',event=>{
 $('reload-wallet').addEventListener('click',()=>run(async()=>render(await playerWallet())));
 $('sign-out').addEventListener('click',()=>run(async()=>{await playerAPI('logout');render(null);}));
 run(async()=>render(await playerWallet()));
+

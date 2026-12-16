@@ -17,12 +17,17 @@ export function post(account,delta,game,reason){
   account.entries.unshift({at:Date.now(),delta,game,reason,balance});
   account.entries=account.entries.slice(0,200);
 }
-export const walletView=account=>({username:account.username,balance:account.balance,entries:account.entries});
-export async function makeAccount(username,password){
+export function refill(account){
+  if(account.refill&&account.balance<account.refill){
+    post(account,account.refill-account.balance,'Wallet','Automatic practice refill');
+  }
+}
+export const walletView=account=>({username:account.username,displayName:account.displayName??account.username,balance:account.balance,refill:account.refill??0,entries:account.entries});
+export async function makeAccount(username,password,displayName=username){
   if(typeof password!=='string'||password.length<10||password.length>128)throw new Error('Use a password of 10–128 characters.');
   const salt=randomBytes(16).toString('hex');
   const hash=(await derive(password,salt,64)).toString('hex');
-  const account={username,salt,hash,balance:0,entries:[],spins:[]};
+  const account={username,displayName,salt,hash,balance:0,entries:[],spins:[]};
   post(account,1000,'Wallet','Starting chips');
   return account;
 }
@@ -65,3 +70,4 @@ export async function editWallet(store,username,update){
   }
   throw new Error('The wallet changed. Try again.');
 }
+

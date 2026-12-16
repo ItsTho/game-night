@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {act,advance,create,join,nameOf,view} from '../src/game.mjs';
-import {playerSession,post,replaceAll,walletKey} from '../server/wallet.mjs';
+import {playerSession,post,refill,replaceAll,walletKey} from '../server/wallet.mjs';
 
 export const ttl = 86400;
 export const key = code => 'game-night:v1:' + code;
@@ -42,6 +42,8 @@ async function loadWallets(room,store){
     if(!raw)throw new Error('A player wallet is unavailable.');
     const value=JSON.parse(raw);
     player.balance=value.balance;
+    player.name=value.displayName??value.username;
+    player.practice=!!value.refill;
     return {key:keys[index],raw,value,player};
   });
 }
@@ -51,6 +53,7 @@ async function saveRoom(store,code,raw,room,wallets,action){
     const delta=player.balance-value.balance;
     if(!delta)return [];
     post(value,delta,'Teen Patti',reason);
+    if(delta<0){refill(value);player.balance=value.balance;}
     return [{key,raw,value}];
   });
   if(changes.length)return replaceAll(store,[{key:key(code),raw,value:room,ttl},...changes]);
@@ -133,6 +136,7 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 
 
 

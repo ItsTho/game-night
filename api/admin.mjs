@@ -1,6 +1,6 @@
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {json,key,redis,swap,ttl} from './room.mjs';
-import {accountName,editWallet,post} from '../server/wallet.mjs';
+import {accountName,editWallet,post,refill} from '../server/wallet.mjs';
 
 const sessionAge=4*60*60;
 const matchCode=/^(?:[0-9]{6}|[A-F0-9]{8})$/;
@@ -73,6 +73,13 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
       }
       if(!validSession(request,secret))return json({error:'Sign in as an administrator.'},401);
       if(action==='logout')return cookieResponse('',0);
+      if(action==='refill'){
+        if(!Number.isSafeInteger(amount)||amount<0||amount>1000000)return json({error:'Enter a refill floor from ₹0 to ₹10,00,000.'},400);
+        return json(await editWallet(store,accountName(username),account=>{
+          account.refill=amount;
+          refill(account);
+        }));
+      }
       if(action==='credit'||action==='debit'){
         if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return json({error:'Enter a chip adjustment from ₹1 to ₹10,00,000.'},400);
         const name=accountName(username);
@@ -109,5 +116,6 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
   }};
 }
 export default adminHandler();
+
 
 

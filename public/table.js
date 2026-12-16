@@ -244,7 +244,7 @@ function render() {
     const name=document.createElement('strong');name.textContent=player.name+(player.self?' · You':'');
     const balance=document.createElement('small');balance.textContent=format(player.balance);
     const status=document.createElement('small');
-    status.textContent=room.phase==='lobby'?'Seated':player.waiting?'Next hand':player.folded?'Folded':player.seen?'Seen':'Blind';
+    status.textContent=(room.phase==='lobby'?'Seated':player.waiting?'Next hand':player.folded?'Folded':player.seen?'Seen':'Blind')+(player.practice?' · Refill':'');
     seat.append(initial,name,balance,status);
     if(player.shown){const hand=document.createElement('div');hand.className='cards';cards(hand,player.shown);seat.append(hand);}
     return seat;
@@ -475,4 +475,5 @@ if(!localMode)playerWallet().then(wallet=>{
   $('name').value=wallet.username;
   $('name').readOnly=true;
 }).catch(()=>{});
+
 

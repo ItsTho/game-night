@@ -109,8 +109,8 @@ $('credit-form').addEventListener('submit',event=>{
   event.preventDefault();
   const form=event.currentTarget;
   const action=event.submitter?.value;
-  if(action!=='credit'&&action!=='debit'){
-    say('Tap Add chips or Remove chips.');
+  if(!['credit','debit','refill'].includes(action)){
+    say('Choose a wallet action.');
     return;
   }
   const username=$('credit-name').value.trim();
@@ -121,7 +121,7 @@ $('credit-form').addEventListener('submit',event=>{
     for(const button of form.querySelectorAll('button'))button.disabled=true;
     try{
       const {wallet}=await api(action,{username,amount});
-      $('credit-result').textContent=(action==='debit'?'Chips removed. ':'Chips added. ')+
+      $('credit-result').textContent=(action==='refill'?(amount?'Practice refill set to '+format(amount)+'. ':'Practice refill off. '):action==='debit'?'Chips removed. ':'Chips added. ')+
         wallet.username+' now has '+format(wallet.balance)+'.';
       $('credit-amount').value='';
     }finally{
@@ -129,3 +129,4 @@ $('credit-form').addEventListener('submit',event=>{
     }
   });
 });
+

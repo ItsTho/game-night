@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {redis,json} from './room.mjs';
-import {accountName,authenticate,closeSession,editWallet,makeAccount,openSession,playerSession,post,walletKey,walletView} from '../server/wallet.mjs';
+import {accountName,authenticate,closeSession,editWallet,makeAccount,openSession,playerSession,post,refill,walletKey,walletView} from '../server/wallet.mjs';
 import {bets,payout,spinNumber} from '../public/roulette-game.mjs';
 
 const attempts="local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end return n";
@@ -19,7 +19,7 @@ export function playerHandler(store=redis){
       const bucket='game-night:player-attempts:'+createHash('sha256').update(action+':'+name+':'+ip).digest('hex');
       if(await store(['EVAL',attempts,1,bucket,900])>12)return json({error:'Too many attempts. Try again in 15 minutes.'},429);
       if(action==='register'){
-        const account=await makeAccount(name,password);
+        const account=await makeAccount(name,password,username.trim());
         if(!await store(['SET',walletKey(name),JSON.stringify(account),'NX']))return json({error:'Username is already in use.'},409);
       }else{
         const raw=await store(['GET',walletKey(name)]);
@@ -51,6 +51,7 @@ export function playerHandler(store=redis){
       const won=payout(wagers,number);
       post(account,-stake,'Roulette','Spin stake');
       if(won)post(account,won,'Roulette','Payout on '+number);
+      if(won<stake)refill(account);
       const spin={operation,number,stake,won};
       account.spins.unshift(spin);
       account.spins=account.spins.slice(0,100);
@@ -60,3 +61,4 @@ export function playerHandler(store=redis){
  }};
 }
 export default playerHandler();
+
