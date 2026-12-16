@@ -131,13 +131,13 @@ export function view(room,id) {
   const own=room.players.find(p=>p.id===id);
   if (!own) fail('Join the room first.');
   return {
-    host:room.host===id, paused:!!room.paused, notice:room.notice??null, phase:room.phase, handNumber:room.handNumber??0, nextDealAt:room.nextDealAt??null, level:room.level, pot:room.pot, result:room.result,
+    host:room.host===id, practice:!!room.practice, paused:!!room.paused, notice:room.notice??null, phase:room.phase, handNumber:room.handNumber??0, nextDealAt:room.nextDealAt??null, level:room.level, pot:room.pot, result:room.result,
     players:room.players.map(p=>({
       name:p.name,balance:p.balance,practice:!!p.practice,self:p===own,waiting:room.phase==='playing' && !p.hand,folded:!!p.folded,seen:!!p.seen,auto:p.auto,matched:p.matched??0,
       ...(room.phase==='finished' && room.result.reveal && !p.folded && p.hand ? {shown:p.hand,rank:rank(p.hand)[0]} : {})
     })),
     own: {
-      wallet:!!own.account,
+      wallet:!room.practice&&!!own.account,
       active:room.phase==='playing' && !own.folded,
       due:cost(own,room.level),
       cards:own.seen ? own.hand : null,
@@ -145,6 +145,8 @@ export function view(room,id) {
     }
   };
 }
+
+
 
 
 

@@ -212,8 +212,9 @@ function render() {
     picker.replaceChildren(...localRoom.players.map(p=>new Option(p.name,p.id,false,p.id===localPlayer)));
   }
   $('seat-count').textContent=room.players.length+' / 8 seats';
-  $('wallet-mode').textContent=room.own.wallet?'Shared wallet':'Guest balance';
+  $('wallet-mode').textContent=room.practice?'Practice balance':room.own.wallet?'Shared wallet':'Guest balance';
   $('wallet-mode').hidden=localMode;
+  $('practice-room').hidden=!room.practice;
   const nextPot=format(room.pot);
   if($('pot').textContent!==nextPot && room.pot>0 && renderedPhase==='playing'){
     if(typeof document.getElementById("pot").animate==='function' && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -301,7 +302,7 @@ $('entry').addEventListener('submit',async event=>{
   try{
     const action=event.submitter?.value ?? pressedEntryButton ?? (invite && !localMode ? 'join' : 'create');
     pressedEntryButton=undefined;
-    const result=await api({action,name:$('name').value,code:$('code').value.trim().toUpperCase(),listed:$('make-listed').checked});
+    const result=await api({action,name:$('name').value,code:$('code').value.trim().toUpperCase(),listed:$('make-listed').checked,practice:$('make-practice').checked});
     session={code:result.code,token:result.token};
     if(!localMode)try{sessionStorage.setItem('game-night-room',JSON.stringify(session));}catch{}
     room=result.room;say('');
@@ -476,4 +477,10 @@ if(!localMode)playerWallet().then(wallet=>{
   $('name').readOnly=true;
 }).catch(()=>{});
 
+
+
+$('make-practice').addEventListener('change',()=>{
+  $('make-listed').disabled=$('make-practice').checked;
+  if($('make-practice').checked)$('make-listed').checked=false;
+});
 

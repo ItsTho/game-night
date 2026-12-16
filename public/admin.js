@@ -47,6 +47,14 @@ function renderWatch(room){
     return row;
   }));
   $('last-notice').textContent=room.notice?.message??'';
+  $('hand-editor').hidden=!room.canEditCards;
+  if(room.practice){
+    const picker=$('practice-player');
+    const previous=picker.value;
+    const available=room.players.filter(player=>!player.folded);
+    picker.replaceChildren(...available.map(player=>new Option(player.name,player.name)));
+    if(available.some(player=>player.name===previous))picker.value=previous;
+  }
   for(const button of document.querySelectorAll('[data-admin]')){
     button.disabled=room.phase==='closed'||(button.dataset.admin==='pause'&&room.paused)||(button.dataset.admin==='resume'&&!room.paused);
   }
@@ -202,3 +210,14 @@ async function loadPlayers(){
 }
 $('player-search').addEventListener('input',renderPlayers);
 $('refresh-players').addEventListener('click',loadPlayers);
+
+$('hand-editor').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!selected)return;
+  run(async()=>{
+    const result=await api('set-hand',{code:selected,playerName:$('practice-player').value,cards:$('practice-cards').value});
+    renderWatch(result.room);
+    $('practice-cards').value='';
+  });
+});
+

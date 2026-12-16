@@ -33,6 +33,7 @@ export async function redis(command) {
 export const swap = "if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1 end return 0";
 export const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 async function loadWallets(room,store){
+  if(room.practice)return [];
   const members=room.players.filter(player=>player.account);
   if(!members.length)return [];
   const keys=members.map(player=>walletKey(player.account));
@@ -79,7 +80,8 @@ return {async fetch(request) {
         }
         const code=chosen || randomBytes(4).toString('hex').toUpperCase();
         const room=create(id,name);
-        room.listed=body.listed===true;
+        room.practice=body.practice===true;
+        room.listed=!room.practice&&body.listed===true;
         if(account){room.players[0].account=account;await loadWallets(room,store);}
         const now=Date.now();
         const stored=room.listed
@@ -136,6 +138,8 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
+
 
 
 

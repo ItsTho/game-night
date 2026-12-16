@@ -27,13 +27,37 @@ function cookieResponse(value,age){
 }
 function summary(code,room){
   return {
-    code,phase:room.phase,listed:!!room.listed,paused:!!room.paused,pot:room.pot,
+    code,phase:room.phase,listed:!!room.listed,practice:!!room.practice,paused:!!room.paused,pot:room.pot,
     hand:room.handNumber??0,level:room.level,notice:room.notice??null,result:room.result??null,
+    canEditCards:room.practice&&room.phase==='playing'&&!room.pot&&!room.level&&!room.players.some(player=>player.seen),
     players:room.players.map(p=>({name:p.name,balance:p.balance,folded:!!p.folded,seen:!!p.seen,matched:p.matched??0}))
   };
 }
-function moderate(room,action,message){
+function setPracticeHand(room,playerName,cards){
+  if(!room.practice)throw new Error('Card setup is available only in practice rooms.');
+  if(room.phase!=='playing'||room.pot||room.players.some(player=>player.seen||player.matched)){
+    throw new Error('Set cards after dealing and before anyone views or bets.');
+  }
+  const player=room.players.find(entry=>entry.name===playerName&&entry.hand&&!entry.folded);
+  if(!player)throw new Error('Select a seated player with an active hand.');
+  if(typeof cards!=='string')throw new Error('Enter three cards, such as AS KH 10D.');
+  const suits={S:'♠',H:'♥',D:'♦',C:'♣'};
+  const faces={A:14,K:13,Q:12,J:11};
+  const parsed=cards.trim().toUpperCase().split(/\s+/).map(card=>{
+    const match=card.match(/^(10|[2-9AJQK])([SHDC])$/);
+    if(!match)throw new Error('Use rank and suit letters, such as AS KH 10D.');
+    return {rank:faces[match[1]]??Number(match[1]),suit:suits[match[2]]};
+  });
+  const cardId=card=>card.rank+card.suit;
+  const occupied=new Set(room.players.filter(entry=>entry!==player).flatMap(entry=>(entry.hand??[]).map(cardId)));
+  if(parsed.length!==3||new Set(parsed.map(cardId)).size!==3||parsed.some(card=>occupied.has(cardId(card)))){
+    throw new Error('Choose three different cards that are not in another hand.');
+  }
+  player.hand=parsed;
+}
+function moderate(room,action,message,playerName,cards){
   if(room.phase==='closed')throw new Error('This room is already closed.');
+  if(action==='set-hand'){setPracticeHand(room,playerName,cards);return;}
   if(action==='close'){
     room.phase='closed';room.paused=false;room.nextDealAt=null;return;
   }
@@ -63,7 +87,7 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
     if(!secret||secret.length<20)return json({error:'Admin login has not been configured.'},503);
     try{
       if(Number(request.headers.get('content-length'))>4096)return json({error:'Request too large.'},413);
-      const {action,password,code,message,username,amount,cursor='0'}=await request.json();
+      const {action,password,code,message,username,amount,playerName,cards,cursor='0'}=await request.json();
       if(action==='login'){
         const ip=(request.headers.get('x-vercel-forwarded-for')??request.headers.get('x-forwarded-for')??'unknown').split(',')[0].trim();
         const bucket='game-night:admin-attempts:'+digest(ip).toString('hex');
@@ -129,7 +153,7 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
         if(!raw)return json({error:'Room expired or does not exist.'},404);
         const room=JSON.parse(raw);
         if(action==='watch')return json({room:summary(code,room)});
-        moderate(room,action,message);
+        moderate(room,action,message,playerName,cards);
         if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl]))return json({room:summary(code,room)});
       }
       return json({error:'Room changed. Try again.'},409);
@@ -139,6 +163,8 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
   }};
 }
 export default adminHandler();
+
+
 
 
 

@@ -7,7 +7,7 @@
 <form id="entry">
 <label id="name-field">Your name<input id="name" maxlength="24" autocomplete="nickname" required></label>
 <label id="code-field">Room code<input id="code" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="Room code" aria-describedby="code-hint"></label>
-<label class="check" id="listing-setting"><input id="make-listed" type="checkbox"> List my room in the lobby</label><small id="code-hint">Enter six digits to create a custom room, or leave it blank for a random code.</small><div class="buttons" id="entry-actions"><button id="create-room" value="create">Create room</button><button id="join-room" value="join" class="secondary">Join room</button></div>
+<label class="check" id="listing-setting"><input id="make-listed" type="checkbox"> List my room in the lobby</label><label class="check" id="practice-setting"><input id="make-practice" type="checkbox"> Practice room with admin-set hands</label><small id="code-hint">Enter six digits to create a custom room, or leave it blank for a random code.</small><div class="buttons" id="entry-actions"><button id="create-room" value="create">Create room</button><button id="join-room" value="join" class="secondary">Join room</button></div>
 </form></section>
 <section id="directory" class="directory" aria-labelledby="directory-heading">
   <div class="directory-header"><h2 id="directory-heading">Open rooms</h2><button id="refresh-rooms" type="button" class="secondary">Refresh</button></div>
@@ -15,7 +15,7 @@
   <ul id="room-list"></ul>
 </section>
 <section id="game" hidden>
-<form id="local-seats" hidden><label>Add player<input id="local-name" maxlength="24" required></label><button type="submit">Add seat</button><label>Play as<select id="local-player"></select></label></form><div class="room-bar"><div class="room-id"><span id="room-code"></span><span id="connection" aria-live="polite"></span><span id="seat-count"></span><span id="wallet-mode"></span></div><div class="buttons"><button id="invite" class="secondary">Share invite</button><button id="leave" class="secondary">Menu</button></div></div>
+<form id="local-seats" hidden><label>Add player<input id="local-name" maxlength="24" required></label><button type="submit">Add seat</button><label>Play as<select id="local-player"></select></label></form><div class="room-bar"><div class="room-id"><span id="room-code"></span><span id="connection" aria-live="polite"></span><span id="seat-count"></span><span id="wallet-mode"></span><strong id="practice-room" hidden>Practice room · Admin can set hands</strong></div><div class="buttons"><button id="invite" class="secondary">Share invite</button><button id="leave" class="secondary">Menu</button></div></div>
 <label id="invite-fallback" hidden>Invite link<input id="invite-url" type="url" readonly></label><div class="stage">
 <div class="table"><span class="rail-details" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="felt"><div class="deck" aria-hidden="true"><i></i><i></i><i></i></div><p class="eyebrow">TABLE POT</p><strong id="pot">₹0</strong><p id="deal-status" aria-live="polite"></p><div id="result" class="result" hidden><span id="winner-kicker" class="eyebrow"></span><span id="winner-name"></span><span id="winner-detail"></span></div></div></div>
 <div id="seats" aria-label="Players around the table"></div><div id="deal-motion" aria-hidden="true"></div>
@@ -37,7 +37,8 @@
 </ol>
 <p>A-K-Q is the highest sequence, followed by A-2-3. Suits do not break ties. Blind players call for half, rounded up. All active players must call or fold before showdown. Tied winners split the pot.</p>
 </details>
-</main><script type="module" src="/table.js?v=15"></script></body></html>
+</main><script type="module" src="/table.js?v=16"></script></body></html>
+
 
 
 

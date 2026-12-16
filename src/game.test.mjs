@@ -112,6 +112,7 @@ test('admin commands require credentials and never return private cards',async()
   const {code,token}=created;
   await send(room,{action:'join',code,name:'Friend'});
   await send(room,{action:'deal',code,token});
+  assert.equal((await send(admin,{action:'set-hand',code,playerName:'Host',cards:'AS KH 10D'},cookie)).status,400);
   await send(room,{action:'peek',code,token});
   const list=await (await send(admin,{action:'rooms'},cookie)).json();
   assert.equal(list.rooms[0].code,code);
@@ -127,6 +128,19 @@ test('admin commands require credentials and never return private cards',async()
   assert.equal((await send(room,{action:'raise',amount:20,code,token})).status,200);
   await send(admin,{action:'close',code},cookie);
   assert.equal((await send(room,{action:'state',code,token})).status,410);
+  const practice=await (await send(room,{action:'create',name:'Tester',practice:true,listed:true})).json();
+  await send(room,{action:'join',code:practice.code,name:'Practice guest'});
+  await send(room,{action:'deal',code:practice.code,token:practice.token});
+  const stored=JSON.parse(await store(['GET','game-night:v1:'+practice.code]));
+  const suits={'♠':'S','♥':'H','♦':'D','♣':'C'};
+  const faces={14:'A',13:'K',12:'Q',11:'J'};
+  const codes=stored.players[0].hand.map(card=>(faces[card.rank]??card.rank)+suits[card.suit]).reverse().join(' ');
+  const setup={action:'set-hand',code:practice.code,playerName:'Tester',cards:codes};
+  assert.equal((await send(admin,setup,cookie)).status,200);
+  const revealed=await (await send(room,{action:'peek',code:practice.code,token:practice.token})).json();
+  assert.equal(revealed.room.practice,true);
+  assert.deepEqual(revealed.room.own.cards,stored.players[0].hand.slice().reverse());
+  assert.equal((await send(admin,setup,cookie)).status,400);
 });
 
 test('one player wallet follows Teen Patti and roulette and records admin credit',async()=>{
