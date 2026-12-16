@@ -36,7 +36,7 @@ export function memoryStore() {
 }
 export const previewServer = () => {
   const api=roomHandler(memoryStore());
-  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html'};
+  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html','/roulette.html':'roulette.html','/roulette.css':'roulette.css','/roulette.js':'roulette.js','/roulette-game.mjs':'roulette-game.mjs'};
   const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'};
   return createServer(async(req,res)=>{
     try{
@@ -57,6 +57,7 @@ export const previewServer = () => {
     }catch{res.writeHead(500).end();}
   });
 };
+
 
 
 

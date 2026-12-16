@@ -1,0 +1,155 @@
+import {wheel,color,bets,payout,spinNumber} from './roulette-game.mjs';
+const $=id=>document.getElementById(id);
+const format=value=>'₹'+value.toLocaleString('en-IN');
+const storageKey='game-night-roulette-v1';
+let ledger={balance:1000,history:[]};
+try {
+  const stored=JSON.parse(localStorage.getItem(storageKey));
+  if(Number.isSafeInteger(stored?.balance)&&stored.balance>=0&&Array.isArray(stored.history)){
+    ledger={balance:stored.balance,history:stored.history.filter(n=>wheel.includes(n)).slice(0,10)};
+  }
+} catch {}
+let wagers={};
+let moves=[];
+let selected=10;
+let locked=false;
+let rotation=0;
+let landing=null;
+const step=360/wheel.length;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const mobile=matchMedia('(max-width:440px)');
+const activeStake=()=>Object.values(wagers).reduce((total,value)=>total+value,0);
+function save(){
+  try{localStorage.setItem(storageKey,JSON.stringify(ledger));}catch{}
+}
+function drawWheel(){
+  $('wheel').style.background='conic-gradient(from '+(-step/2)+'deg,'+
+    wheel.map((n,index)=>({green:'#237552',red:'#ad2e34',black:'#17201e'}[color(n)])+' '+index*step+'deg '+(index+1)*step+'deg').join(',')+')';
+  for(const [index,n] of wheel.entries()){
+    const label=document.createElement('span');
+    const angle=index*step*Math.PI/180;
+    label.style.left=50+44*Math.sin(angle)+'%';
+    label.style.top=50-44*Math.cos(angle)+'%';
+    label.textContent=n;
+    $('wheel').append(label);
+  }
+}
+function cell(id){
+  const item=document.createElement('button');
+  item.className='bet '+(id.startsWith('number')?color(Number(id.slice(6))):['red','black'].includes(id)?id:'');
+  item.textContent=bets[id].label;
+  item.dataset.bet=id;
+  if(id.startsWith('column'))item.setAttribute('aria-label','Column '+({0:3,1:1,2:2}[id.slice(6)])+' · 2 to 1');
+  item.addEventListener('click',()=>{
+    if(locked)return;
+    if(selected>ledger.balance-activeStake()){
+      $('spin-status').textContent='Not enough balance for that chip.';
+      return;
+    }
+    wagers[id]=(wagers[id]??0)+selected;
+    moves.push([id,selected]);
+    landing=null;
+    $('spin-status').textContent=format(selected)+' placed on '+bets[id].label+'.';
+    render();
+  });
+  return item;
+}
+function drawBoard(){
+  const grid=$('numbers');
+  grid.replaceChildren();
+  for(let n=0;n<=36;n++){
+    const item=cell('number'+n);
+    if(mobile.matches){
+      item.style.gridColumn=n===0?'1 / -1':String(1+(n-1)%6);
+      item.style.gridRow=n===0?'1':String(2+Math.floor((n-1)/6));
+    }else{
+      item.style.gridColumn=n===0?'1':String(2+Math.floor((n-1)/3));
+      item.style.gridRow=n===0?'1 / 4':String(3-(n-1)%3);
+    }
+    grid.append(item);
+  }
+  for(let i=0;i<3;i++){
+    const item=cell('column'+i);
+    item.style.gridColumn=mobile.matches?String(1+i*2)+' / span 2':'14';
+    item.style.gridRow=mobile.matches?'8':String(i===0?1:4-i);
+    grid.append(item);
+  }
+  render();
+}
+function render(){
+  const stake=activeStake();
+  $('balance').textContent=format(ledger.balance-stake);
+  $('stake').textContent=format(stake);
+  $('spin').disabled=locked||stake===0;
+  $('undo').disabled=locked||!moves.length;
+  $('clear').disabled=locked||!moves.length;
+  for(const item of document.querySelectorAll('[data-bet]')){
+    const id=item.dataset.bet;
+    item.disabled=locked;
+    if(wagers[id])item.dataset.stake=format(wagers[id]);else delete item.dataset.stake;
+    item.classList.toggle('hit',landing!==null&&bets[id].hit(landing));
+  }
+  for(const item of $('chips').children){
+    item.setAttribute('aria-pressed',String(Number(item.dataset.amount)===selected));
+    item.disabled=locked;
+  }
+  $('history').replaceChildren(...ledger.history.map(n=>{
+    const result=document.createElement('b');
+    result.textContent=n;result.className=color(n);return result;
+  }));
+}
+for(const amount of [5,10,25,50,100]){
+  const chip=document.createElement('button');
+  chip.className='chip';chip.textContent=format(amount);chip.dataset.amount=amount;
+  chip.addEventListener('click',()=>{selected=amount;render();});
+  $('chips').append(chip);
+}
+for(const id of ['dozen1','dozen2','dozen3'])$('dozens').append(cell(id));
+for(const id of ['low','even','red','black','odd','high'])$('outside').append(cell(id));
+$('undo').addEventListener('click',()=>{
+  if(locked||!moves.length)return;
+  const [id,amount]=moves.pop();
+  wagers[id]-=amount;
+  if(!wagers[id])delete wagers[id];
+  $('spin-status').textContent='Last chip removed.';
+  render();
+});
+$('clear').addEventListener('click',()=>{
+  if(locked)return;
+  wagers={};moves=[];
+  $('spin-status').textContent='Betting grid cleared.';
+  render();
+});
+$('spin').addEventListener('click',async()=>{
+  const stake=activeStake();
+  if(locked||!stake)return;
+  locked=true;landing=null;
+  $('spin-status').textContent='The wheel is spinning…';
+  render();
+  const result=spinNumber();
+  const desired=(360-wheel.indexOf(result)*step)%360;
+  const target=rotation+1800+(desired-rotation%360+360)%360;
+  const duration=reduced.matches?0:2600;
+  const rotor=$('wheel');
+  if(duration&&typeof rotor.animate==='function'){
+    try{
+      await rotor.animate([{transform:'rotate('+rotation+'deg)'},{transform:'rotate('+target+'deg)'}],
+        {duration,easing:'cubic-bezier(.12,.65,.08,1)',fill:'forwards'}).finished;
+    }catch{}
+  }
+  rotation=target%360;
+  rotor.getAnimations?.().forEach(animation=>animation.cancel());
+  rotor.style.transform='rotate('+rotation+'deg)';
+  const won=payout(wagers,result);
+  ledger.balance+=won-stake;
+  ledger.history=[result,...ledger.history].slice(0,10);
+  save();
+  wagers={};moves=[];locked=false;landing=result;
+  const net=won-stake;
+  $('spin-status').textContent=result+' '+color(result)+' · '+(net>0?'Won '+format(net):net===0?'Broke even':'Lost '+format(-net));
+  render();
+});
+if(mobile.addEventListener)mobile.addEventListener('change',drawBoard);
+else mobile.addListener(drawBoard);
+drawWheel();
+drawBoard();

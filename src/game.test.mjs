@@ -80,3 +80,13 @@ test('automatic deals wait for two seats and leave time for the result',async()=
 });
 
 
+
+test('European roulette covers all pockets and pays zero only straight up',async()=>{
+  const {wheel,color,payout,spinNumber}=await import('../public/roulette-game.mjs');
+  assert.equal(new Set(wheel).size,37);
+  assert.equal(wheel.filter(n=>color(n)==='red').length,18);
+  assert.equal(wheel.filter(n=>color(n)==='black').length,18);
+  assert.equal(payout({number0:10,red:10,black:10,even:10,low:10,dozen1:10,column0:10},0),360);
+  assert.equal(payout({number32:10,red:10,even:10,high:10,dozen3:10,column2:10},32),480);
+  for(let i=0;i<37;i++)assert.ok(wheel.includes(spinNumber()));
+});
