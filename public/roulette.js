@@ -101,6 +101,26 @@ function render(){
     item.setAttribute('aria-pressed',String(Number(item.dataset.amount)===selected));
     item.disabled=locked||!!pending;
   }
+  $('repeat').disabled=locked||!!pending||!lastMoves.length||stake!==0;
+  const badge=$('winning-number');
+  badge.textContent=landing===null?'–':String(landing);
+  badge.className=landing===null?'':color(landing);
+  const picks=Object.entries(wagers);
+  $('slip-count').textContent=picks.length?String(picks.length):'';
+  const rows=picks.map(([id,amount])=>{
+    const row=document.createElement('li');
+    const name=document.createElement('strong');
+    name.textContent=id.startsWith('column')?'Column '+({0:3,1:1,2:2}[id.slice(6)]):bets[id].label;
+    const stake=document.createElement('span');stake.textContent=format(amount)+' placed';
+    const possible=document.createElement('small');possible.textContent=format(amount*bets[id].pays)+' back if it hits';
+    row.append(name,stake,possible);
+    return row;
+  });
+  if(!rows.length){
+    const empty=document.createElement('li');empty.textContent='Tap the table to add a bet.';
+    rows.push(empty);
+  }
+  $('slip-rows').replaceChildren(...rows);
   $('history').replaceChildren(...ledger.history.map(n=>{
     const result=document.createElement('b');
     result.textContent=n;result.className=color(n);return result;
@@ -171,6 +191,8 @@ $('spin').addEventListener('click',async()=>{
   const target=rotation+1800+(desired-rotation%360+360)%360;
   const duration=reduced.matches?0:2600;
   const rotor=$('wheel');
+  const orbit=$('orbit');
+  orbit.classList.add('in-play');
   if(duration&&typeof rotor.animate==='function'){
     try{
       const ball=orbit.animate([
@@ -221,6 +243,7 @@ try{
   locked=false;
   render();
 }catch{}
+
 
 
 
