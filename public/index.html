@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e1413"><title>Game Night · Teen Patti</title><link rel="stylesheet" href="/table.css?v=6"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e1413"><title>Game Night · Teen Patti</title><link rel="stylesheet" href="/table.css?v=7"></head>
 <body><main>
 <header><div><p class="eyebrow">GAME NIGHT</p><h1>Teen Patti</h1></div><nav><a id="mode-link" href="/?mode=local">Same-device table</a> · <a href="/local.html?game=blackjack">Blackjack</a></nav></header>
 <section id="lobby" class="lobby">
 <div><h2 id="lobby-title">Bring your friends to the table.</h2><p id="lobby-copy">Private rooms for up to eight players. Fictional balances.</p></div>
 <form id="entry">
 <label>Your name<input id="name" maxlength="24" autocomplete="nickname" required></label>
-<label id="code-field">Room code<input id="code" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="220066" aria-describedby="code-hint"></label>
-<small id="code-hint">Enter six digits to create a custom room, or leave it blank for a random code.</small><p id="join-rule" class="room-rule" hidden></p><div class="buttons"><button id="create-room" value="create">Create room</button><button id="join-room" value="join" class="secondary">Join room</button></div>
+<label id="code-field">Room code<input id="code" maxlength="8" autocapitalize="characters" spellcheck="false" placeholder="Room code" aria-describedby="code-hint"></label>
+<small id="code-hint">Enter six digits to create a custom room, or leave it blank for a random code.</small><div class="buttons"><button id="create-room" value="create">Create room</button><button id="join-room" value="join" class="secondary">Join room</button></div>
 </form></section>
 <section id="game" hidden>
 <form id="local-seats" hidden><label>Add player<input id="local-name" maxlength="24" required></label><button type="submit">Add seat</button><label>Play as<select id="local-player"></select></label></form><div class="room-bar"><div class="room-id"><span id="room-code"></span><span id="connection" aria-live="polite"></span></div><div class="buttons"><button id="invite" class="secondary">Share invite</button><button id="leave" class="secondary">Menu</button></div></div>
-<p id="table-rule" class="room-rule" hidden></p><div class="stage">
+<div class="stage">
 <div class="table"><span class="rail-details" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="felt"><div class="deck" aria-hidden="true"><i></i><i></i><i></i></div><p class="eyebrow">TABLE POT</p><strong id="pot">₹0</strong><div id="result" class="result" hidden></div></div></div>
 <div id="seats" aria-label="Players around the table"></div>
 </div>
@@ -22,7 +22,8 @@
 </div></section>
 <p id="message" role="status"></p>
 <details><summary>Hand rankings and table rules</summary><p>Trail, pure sequence, sequence, color, pair, high card. A-K-Q is the highest sequence, followed by A-2-3. Suits do not break ties. The server shuffles a 52-card deck for each hand. Blind players call for half, rounded up to a whole rupee. Seen players pay the full outstanding amount. Everyone must call or fold before the host starts a showdown. Winners split tied pots, with odd rupees assigned in seat order.</p></details>
-</main><script type="module" src="/table.js?v=6"></script></body></html>
+</main><script type="module" src="/table.js?v=7"></script></body></html>
+
 
 
 

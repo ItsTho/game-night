@@ -25,6 +25,7 @@ return {async fetch(request) {
     if(Number(request.headers.get('content-length'))>4096) return json({error:'Request too large.'},413);
     const body=await request.json();
     const {action,code,token,amount}=body;
+    if(code==='220066') return json({error:'Room 220066 is no longer available.'},410);
     const id=randomBytes(24).toString('hex');
     if(action==='create'){
       const name=nameOf(body.name);
@@ -48,7 +49,7 @@ return {async fetch(request) {
       const room=JSON.parse(raw);
       if(action==='state') return json({room:view(room,token)});
       if(action==='join') join(room,id,nameOf(body.name));
-      else act(room,token,action,amount,{highPairRule:code==='220066'});
+      else act(room,token,action,amount);
       if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl])){
         return json(action==='join' ? {code,token:id,room:view(room,id)} : {room:view(room,token)});
       }
@@ -61,5 +62,6 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 
 

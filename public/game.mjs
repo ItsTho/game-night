@@ -23,12 +23,6 @@ export function deck() {
   }
   return cards;
 }
-function takeHighPair(cards) {
-  const rank=11+randomInt(4);
-  const pair=Array.from({length:2},()=>cards.splice(cards.findIndex(card=>card.rank===rank),1)[0]);
-  pair.push(cards.splice(cards.findIndex(card=>card.rank!==rank),1)[0]);
-  return pair;
-}
 export function rank(cards) {
   const [a,b,c] = cards.map(card => card.rank).sort((x,y) => y-x);
   const suited = cards.every(card => card.suit === cards[0].suit);
@@ -72,7 +66,7 @@ function finish(room, survivors, reveal) {
   room.pot = 0;
   room.phase = 'finished';
 }
-export function act(room,id,action,amount,{highPairRule=false}={}) {
+export function act(room,id,action,amount) {
   const player = room.players.find(p=>p.id===id);
   if (!player) fail('Join the room first.');
   if (action==='auto') { player.auto = !player.auto; return; }
@@ -81,12 +75,9 @@ export function act(room,id,action,amount,{highPairRule=false}={}) {
     const active = room.players.filter(p=>p.balance>0);
     if (active.length<2) fail('At least two players need a balance.');
     const cards=deck();
-    const featured=highPairRule && randomInt(5)===0 ?
-      active.find(p=>p.name.toLowerCase()==='burhaan') : null;
-    const bonusHand=featured ? takeHighPair(cards) : null;
     room.phase='playing'; room.level=0; room.pot=0; room.result=null;
     for (const p of room.players) {
-      p.hand=p===featured ? bonusHand : p.balance>0 ? cards.splice(0,3) : null;
+      p.hand=p.balance>0 ? cards.splice(0,3) : null;
       p.folded=!p.hand; p.seen=false; p.matched=0;
     }
     return;
@@ -136,6 +127,7 @@ export function view(room,id) {
     }
   };
 }
+
 
 
 
