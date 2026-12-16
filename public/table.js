@@ -37,6 +37,7 @@ let privateHand = false;
 let connected = true;
 let revision = 0;
 let reading = false;
+let renderedPhase;
 try { session = localMode ? (localRoom ? {code:'LOCAL',token:localPlayer} : null) : JSON.parse(sessionStorage.getItem('game-night-room')); } catch {}
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase();
 if (invite) {
@@ -57,6 +58,7 @@ function cards(container, hand, backs=false) {
     face.className='card';
     if(backs){face.classList.add('back');face.textContent='◆';face.setAttribute('aria-label','Face-down card');}
     else {
+      face.classList.add('face-up');
       face.textContent=({11:'J',12:'Q',13:'K',14:'A'}[card.rank] ?? card.rank)+card.suit;
       if(card.suit==='♥'||card.suit==='♦') face.classList.add('red');
     }
@@ -75,6 +77,12 @@ function render() {
     picker.replaceChildren(...localRoom.players.map(p=>new Option(p.name,p.id,false,p.id===localPlayer)));
   }
   $('pot').textContent=format(room.pot);
+  if (room.phase !== renderedPhase) {
+    renderedPhase = room.phase;
+    const felt = document.querySelector('.felt');
+    felt.classList.toggle('dealing', room.phase === 'playing');
+    felt.classList.toggle('settled', room.phase === 'finished');
+  }
   $('result').hidden=!room.result;
   $('result').textContent=room.result ? room.result.names.join(' & ')+' · '+format(room.result.amount)+(room.result.hand ? ' · '+room.result.hand : '') : '';
   $('seats').replaceChildren(...room.players.map(player=>{
@@ -93,7 +101,12 @@ function render() {
     return seat;
   }));
   const visible=privateHand ? null : room.own.cards;
-  cards($('hand'),visible ?? (room.own.active?[0,0,0]:[]),!visible);
+  const hand=$('hand');
+  const signature=visible ? visible.map(card=>card.rank+card.suit).join('/') : room.own.active ? 'blind' : '';
+  if(hand.dataset.signature!==signature){
+    hand.dataset.signature=signature;
+    cards(hand,visible ?? (room.own.active?[0,0,0]:[]),!visible);
+  }
   $('privacy').hidden=!room.own.cards;
   $('privacy').textContent=privateHand?'Show cards':'Hide cards';
   $('rank').textContent=privateHand&&room.own.cards?'Hand hidden':room.own.rank ??
@@ -113,6 +126,8 @@ function removeSession() {
   revision++;
   session=null;
   room=null;
+  renderedPhase=undefined;
+  document.querySelector('.felt').classList.remove('dealing','settled');
   try {sessionStorage.removeItem(localMode?localKey:'game-night-room');} catch {}
   render();
 }
@@ -208,6 +223,7 @@ if(localMode){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
 
 
 

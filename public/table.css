@@ -72,3 +72,17 @@ body{background:radial-gradient(ellipse at 50% -20%,#804024 0,transparent 46%),r
 .seat .cards{clear:both}
 #code-hint{color:var(--muted);flex-basis:100%}
 @media(max-width:460px){.seat-monogram{float:none;width:21px;font-size:11px;margin:0 0 2px}.rail-details i{opacity:.8}.stage{border-radius:20px}}
+
+.dealing .deck i:first-child{animation:shuffle-left .56s ease-out both}
+.dealing .deck i:nth-child(2){animation:shuffle-center .56s ease-out both}
+.dealing .deck i:last-child{animation:shuffle-right .56s ease-out both}
+.settled #result{animation:result-arrive .34s ease-out both}
+#hand .face-up{animation:card-reveal .3s ease-out both;transform-origin:center}
+#hand .face-up:nth-child(2){animation-delay:55ms}
+#hand .face-up:nth-child(3){animation-delay:110ms}
+@keyframes shuffle-left{0%,100%{transform:rotate(-16deg)}45%{transform:translate(-18px,4px) rotate(-29deg)}}
+@keyframes shuffle-center{0%,100%{transform:translateY(0)}45%{transform:translateY(-10px)}}
+@keyframes shuffle-right{0%,100%{transform:rotate(16deg)}45%{transform:translate(18px,4px) rotate(29deg)}}
+@keyframes card-reveal{from{transform:perspective(280px) rotateY(-75deg);opacity:.2}to{transform:perspective(280px) rotateY(0);opacity:1}}
+@keyframes result-arrive{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dealing .deck i,.settled #result,#hand .face-up{animation:none!important}}
