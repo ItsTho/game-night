@@ -1,6 +1,6 @@
 import {createHash,createHmac,randomBytes,timingSafeEqual} from 'node:crypto';
 import {json,key,redis,swap,ttl} from './room.mjs';
-import {accountName,editWallet,post,refill} from '../server/wallet.mjs';
+import {accountName,editWallet,post,refill,walletKey,walletView} from '../server/wallet.mjs';
 
 const sessionAge=4*60*60;
 const matchCode=/^(?:[0-9]{6}|[A-F0-9]{8})$/;
@@ -73,6 +73,29 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
       }
       if(!validSession(request,secret))return json({error:'Sign in as an administrator.'},401);
       if(action==='logout')return cookieResponse('',0);
+      if(action==='players'){
+        if(typeof cursor!=='string'||!/^\d{1,24}$/.test(cursor))return json({error:'Invalid player cursor.'},400);
+        const prefix=walletKey('');
+        const [next,keys]=await store(['SCAN',cursor,'MATCH',prefix+'*','COUNT',100]);
+        const accounts=keys.filter(key=>key.startsWith(prefix));
+        const rows=accounts.length?await store(['MGET',...accounts]):[];
+        return json({cursor:String(next),players:rows.flatMap(raw=>{
+          if(!raw)return [];
+          const {username,displayName,balance,refill}=JSON.parse(raw);
+          return [{username,displayName:displayName??username,balance,refill:refill??0}];
+        })});
+      }
+      if(action==='player'){
+        const raw=await store(['GET',walletKey(accountName(username))]);
+        if(!raw)return json({error:'Player account not found.'},404);
+        return json({wallet:walletView(JSON.parse(raw))});
+      }
+      if(action==='topup'){
+        if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return json({error:'Enter a target from ₹1 to ₹10,00,000.'},400);
+        return json(await editWallet(store,accountName(username),account=>{
+          if(account.balance<amount)post(account,amount-account.balance,'Admin','One-time refill');
+        }));
+      }
       if(action==='refill'){
         if(!Number.isSafeInteger(amount)||amount<0||amount>1000000)return json({error:'Enter a refill floor from ₹0 to ₹10,00,000.'},400);
         return json(await editWallet(store,accountName(username),account=>{

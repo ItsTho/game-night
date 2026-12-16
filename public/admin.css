@@ -10,3 +10,8 @@
 
 #credit-form{margin-top:8px}
 #credit-result{color:#ffdc89;margin-top:8px}
+
+#account-list small{display:block;color:#c4a99c}
+#account-list-status{color:#c4a99c;margin-top:8px}
+#wallet-editor{scroll-margin-top:16px}
+#player-entries{padding:0;list-style:none}

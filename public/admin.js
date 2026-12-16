@@ -4,6 +4,9 @@ let busy=false;
 let selected;
 let next='0';
 let rows=[];
+let accounts=[];
+let loadingPlayers=false;
+let loadedPlayers=false;
 const format=n=>'₹'+n.toLocaleString('en-IN');
 const say=text=>{$('admin-status').textContent=text;};
 async function api(action,params={}){
@@ -16,7 +19,7 @@ function signed(value){
   signedIn=value;
   $('dashboard').hidden=!value;
   $('sign-in').hidden=value;
-  if(!value){selected=undefined;rows=[];$('monitor').hidden=true;}
+  if(!value){selected=undefined;rows=[];accounts=[];loadedPlayers=false;$('monitor').hidden=true;}
 }
 function renderRooms(){
   $('empty-rooms').hidden=rows.length>0;
@@ -54,6 +57,7 @@ async function refreshRooms(more=false){
   rows=more?[...new Map([...rows,...result.rooms].map(room=>[room.code,room])).values()]:result.rooms;
   next=result.cursor;
   signed(true);
+  if(!loadedPlayers)loadPlayers();
   renderRooms();
 }
 async function refreshWatch(){
@@ -109,7 +113,7 @@ $('credit-form').addEventListener('submit',event=>{
   event.preventDefault();
   const form=event.currentTarget;
   const action=event.submitter?.value;
-  if(!['credit','debit','refill'].includes(action)){
+  if(!['credit','debit','refill','topup'].includes(action)){
     say('Choose a wallet action.');
     return;
   }
@@ -121,12 +125,80 @@ $('credit-form').addEventListener('submit',event=>{
     for(const button of form.querySelectorAll('button'))button.disabled=true;
     try{
       const {wallet}=await api(action,{username,amount});
-      $('credit-result').textContent=(action==='refill'?(amount?'Practice refill set to '+format(amount)+'. ':'Practice refill off. '):action==='debit'?'Chips removed. ':'Chips added. ')+
+      $('credit-result').textContent=(action==='refill'?(amount?'Practice refill set to '+format(amount)+'. ':'Practice refill off. '):action==='debit'?'Chips removed. ':action==='topup'?'One-time refill complete. ':'Chips added. ')+
         wallet.username+' now has '+format(wallet.balance)+'.';
       $('credit-amount').value='';
+      accounts=accounts.map(account=>account.username===wallet.username?wallet:account);
+      renderPlayers();
+      showStatement(wallet);
     }finally{
       for(const button of form.querySelectorAll('button'))button.disabled=false;
     }
   });
 });
 
+
+function showStatement(wallet){
+  $('player-statement').hidden=false;
+  $('player-entries').replaceChildren(...wallet.entries.slice(0,12).map(entry=>{
+    const row=document.createElement('li');
+    const reason=document.createElement('span');
+    reason.textContent=entry.game+' · '+entry.reason;
+    const amount=document.createElement('strong');
+    amount.textContent=(entry.delta>=0?'+':'−')+format(Math.abs(entry.delta));
+    row.append(reason,amount);
+    return row;
+  }));
+}
+function renderPlayers(){
+  const filter=$('player-search').value.trim().toLowerCase();
+  const visible=accounts.filter(account=>account.username.includes(filter));
+  $('account-list').replaceChildren(...visible.map(account=>{
+    const row=document.createElement('li');
+    const info=document.createElement('div');
+    const name=document.createElement('strong');name.textContent=account.displayName??account.username;
+    const balance=document.createElement('small');
+    balance.textContent=format(account.balance)+(account.refill?' · Practice refill '+format(account.refill):'');
+    info.append(name,balance);
+    const button=document.createElement('button');
+    button.type='button';button.className='secondary';button.textContent='Manage';
+    button.setAttribute('aria-label','Manage '+account.username);
+    button.addEventListener('click',()=>run(async()=>{
+      const {wallet}=await api('player',{username:account.username});
+      $('credit-name').value=wallet.username;
+      $('credit-result').textContent=(wallet.displayName??wallet.username)+' has '+format(wallet.balance)+'.';
+      showStatement(wallet);
+      $('wallet-editor').scrollIntoView({block:'start'});
+      $('credit-amount').focus({preventScroll:true});
+    }));
+    row.append(info,button);return row;
+  }));
+  $('account-list-status').textContent=visible.length+' of '+accounts.length+' player accounts';
+}
+async function loadPlayers(){
+  if(!signedIn||loadingPlayers)return;
+  loadingPlayers=true;
+  $('refresh-players').disabled=true;
+  $('account-list-status').textContent='Loading players…';
+  try{
+    const found=new Map();
+    let cursor='0';
+    do{
+      const result=await api('players',{cursor});
+      if(!signedIn)return;
+      for(const account of result.players)found.set(account.username,account);
+      cursor=result.cursor;
+    }while(cursor!=='0');
+    accounts=[...found.values()].sort((a,b)=>a.username.localeCompare(b.username));
+    loadedPlayers=true;
+    renderPlayers();
+  }catch(error){
+    if(error.status===401)signed(false);
+    $('account-list-status').textContent=error.message;
+  }finally{
+    loadingPlayers=false;
+    $('refresh-players').disabled=false;
+  }
+}
+$('player-search').addEventListener('input',renderPlayers);
+$('refresh-players').addEventListener('click',loadPlayers);

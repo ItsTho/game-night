@@ -176,12 +176,20 @@ test('one player wallet follows Teen Patti and roulette and records admin credit
   assert.equal(removed.entries[0].delta,-50);
   const configured=await send(admin,{action:'refill',username:'test_seat',amount:50000},adminCookie);
   assert.equal((await configured.json()).wallet.balance,50000);
+  const directory=await send(admin,{action:'players'},adminCookie).then(response=>response.json());
+  assert.deepEqual(directory.players,[{username:'test_seat',displayName:'test_seat',balance:50000,refill:50000}]);
+  const detail=await send(admin,{action:'player',username:'test_seat'},adminCookie).then(response=>response.json());
+  assert.equal(detail.wallet.hash,undefined);
+  const oneTime=await send(admin,{action:'topup',username:'test_seat',amount:50025},adminCookie).then(response=>response.json());
+  assert.equal(oneTime.wallet.balance,50025);
+  assert.equal(oneTime.wallet.entries[0].reason,'One-time refill');
   await send(room,{action:'raise',code,token,amount:100},playerCookie);
   const topped=await (await send(player,{action:'wallet'},playerCookie)).json();
   assert.equal(topped.wallet.balance,50000);
   assert.equal(topped.wallet.entries[0].reason,'Automatic practice refill');
   assert.equal((await send(room,{action:'call',code,token:guest.token})).status,200);
 });
+
 
 
 

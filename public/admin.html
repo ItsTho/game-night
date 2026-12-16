@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Night · Admin</title><link rel="stylesheet" href="/table.css?v=12"><link rel="stylesheet" href="/admin.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game Night · Admin</title><link rel="stylesheet" href="/table.css?v=12"><link rel="stylesheet" href="/admin.css?v=2"></head>
 <body><main>
 <header><div><p class="eyebrow">GAME NIGHT</p><h1>Admin</h1></div><a href="/">Go to lobby</a></header>
 <section id="sign-in" class="lobby"><div><h2>Administrator sign-in</h2><p>Watch activity and manage rooms.</p></div><form id="login-form"><label>Admin password<input id="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form></section>
 <section id="dashboard" hidden>
 <div class="room-bar"><h2>Rooms</h2><div class="buttons"><button class="secondary" id="refresh">Refresh</button><button class="secondary" id="logout">Sign out</button></div></div>
-<section class="directory"><h2>Adjust player wallet</h2><form id="credit-form"><label>Username<input id="credit-name" required minlength="3" maxlength="24" autocapitalize="none"></label><label>Fictional chips<input id="credit-amount" type="number" inputmode="numeric" min="0" max="1000000" required></label><button value="credit">Add chips</button><button value="debit" class="danger">Remove chips</button><button value="refill" class="secondary">Set practice refill</button></form><p>Practice refill tops the player up to the entered amount after a loss. Enter zero to turn it off.</p><p id="credit-result" role="status"></p></section><div class="admin-grid">
+<section class="directory" aria-labelledby="players-title">
+<div class="directory-header"><h2 id="players-title">Players</h2><label>Search usernames<input id="player-search" type="search" autocapitalize="none"></label><button type="button" class="secondary" id="refresh-players">Refresh players</button></div>
+<ul id="account-list"></ul><p id="account-list-status" role="status"></p>
+</section>
+<section class="directory" id="wallet-editor"><h2>Adjust player wallet</h2><form id="credit-form"><label>Username<input id="credit-name" required minlength="3" maxlength="24" autocapitalize="none"></label><label>Fictional chips<input id="credit-amount" type="number" inputmode="numeric" min="0" max="1000000" required></label><button value="credit">Add chips</button><button value="debit" class="danger">Remove chips</button><button value="topup" class="secondary">Refill once</button><button value="refill" class="secondary">Set practice refill</button></form><p>Enter a target balance to refill. Refill once adds the difference. Practice refill keeps the target active after losses. Enter zero to turn it off.</p><p id="credit-result" role="status"></p><details id="player-statement" hidden><summary>Recent wallet activity</summary><ul id="player-entries"></ul></details></section><div class="admin-grid">
 <div class="directory"><ul id="rooms"></ul><p id="empty-rooms">No active rooms.</p><button id="more" class="secondary" hidden>More rooms</button></div>
 <div class="directory" id="monitor" hidden>
 <h2 id="watch-title"></h2><p id="watch-summary"></p><ul id="players-admin"></ul>
@@ -14,7 +18,8 @@
 <p id="last-notice"></p></div>
 </div></section>
 <p id="admin-status" role="status"></p>
-</main><script type="module" src="/admin.js?v=4"></script></body></html>
+</main><script type="module" src="/admin.js?v=5"></script></body></html>
+
 
 
 
