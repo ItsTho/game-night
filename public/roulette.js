@@ -14,6 +14,7 @@ let wagers={};
 let wallet;
 let pending;
 let moves=[];
+let lastMoves=[];
 let selected=10;
 let locked=false;
 let rotation=0;
@@ -45,6 +46,10 @@ function cell(id){
   if(id.startsWith('column'))item.setAttribute('aria-label','Column '+({0:3,1:1,2:2}[id.slice(6)])+' · 2 to 1');
   item.addEventListener('click',()=>{
     if(locked||pending)return;
+    if(activeStake()+selected>100000){
+      $('spin-status').textContent='The table limit is ₹1,00,000 per spin.';
+      return;
+    }
     if(selected>ledger.balance-activeStake()){
       $('spin-status').textContent='Not enough balance for that chip.';
       return;
@@ -123,6 +128,18 @@ $('clear').addEventListener('click',()=>{
   $('spin-status').textContent='Betting grid cleared.';
   render();
 });
+$('repeat').addEventListener('click',()=>{
+  if(locked||pending||moves.length||!lastMoves.length)return;
+  const cost=lastMoves.reduce((total,[,amount])=>total+amount,0);
+  if(cost>ledger.balance){
+    $('spin-status').textContent='Not enough balance to repeat those bets.';
+    return;
+  }
+  moves=lastMoves.slice();wagers={};landing=null;
+  for(const [id,amount] of moves)wagers[id]=(wagers[id]??0)+amount;
+  $('spin-status').textContent='Last bets restored.';
+  render();
+});
 $('spin').addEventListener('click',async()=>{
   const stake=activeStake();
   if(locked||!stake)return;
@@ -156,8 +173,13 @@ $('spin').addEventListener('click',async()=>{
   const rotor=$('wheel');
   if(duration&&typeof rotor.animate==='function'){
     try{
-      await rotor.animate([{transform:'rotate('+rotation+'deg)'},{transform:'rotate('+target+'deg)'}],
-        {duration,easing:'cubic-bezier(.12,.65,.08,1)',fill:'forwards'}).finished;
+      const ball=orbit.animate([
+        {transform:'rotate(0)'},
+        {transform:'rotate(-1080deg)',offset:.57},
+        {transform:'rotate(-1440deg)'}
+      ],{duration,easing:'cubic-bezier(.12,.62,.15,1)'});
+      await Promise.all([ball.finished,rotor.animate([{transform:'rotate('+rotation+'deg)'},{transform:'rotate('+target+'deg)'}],
+        {duration,easing:'cubic-bezier(.12,.65,.08,1)',fill:'forwards'}).finished]);
     }catch{}
   }
   rotation=target%360;
@@ -166,6 +188,7 @@ $('spin').addEventListener('click',async()=>{
   if(!wallet)ledger.balance+=won-stake;
   ledger.history=[result,...ledger.history].slice(0,10);
   save();
+  lastMoves=moves.slice();
   wagers={};moves=[];locked=false;landing=result;
   const net=won-stake;
   $('spin-status').textContent=result+' '+color(result)+' · '+(net>0?'Won '+format(net):net===0?'Broke even':'Lost '+format(-net));
@@ -198,6 +221,7 @@ try{
   locked=false;
   render();
 }catch{}
+
 
 
 

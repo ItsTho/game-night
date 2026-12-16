@@ -22,3 +22,21 @@ fieldset{border:0;margin:12px 0;padding:0}legend{color:#cfdfcf;font-size:13px;ma
 @media(max-width:760px){.roulette{grid-template-columns:1fr}.wheel-rim{width:min(65%,240px)}.rotor span{font-size:8px}.wheel-area,.betting-area{padding:10px}}
 @media(max-width:440px){.numbers{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(8,minmax(44px,auto))}.outside{grid-template-columns:repeat(3,1fr)}.table-heading h2{font-size:21px}.bet{font-size:12px}}
 
+
+.wheel-area{background:radial-gradient(ellipse at 50% 22%,#633923,transparent 58%),linear-gradient(145deg,#261617,#170f12)}
+.wheel-rim{border:10px double #9a6139;box-shadow:0 0 0 2px #d5a071,0 0 0 5px #3a2218,0 15px 32px #000b,inset 0 0 7px #0007}
+#orbit{position:absolute;inset:3%;z-index:2;pointer-events:none;visibility:hidden}
+#orbit.in-play{visibility:visible}
+.roulette-ball{position:absolute;left:50%;top:3%;transform:translate(-50%,-50%);width:clamp(8px,2.5vw,12px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 26%,#fff,#f4ddaa 55%,#98764d);box-shadow:0 2px 4px #000a}
+.pointer{z-index:3}
+.spin-result{min-height:63px;display:flex;gap:10px;align-items:center;margin:10px 0}
+#winning-number{flex:0 0 48px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:2px solid #e0b37b;background:#201515;color:#ffe4b7;font:700 23px Georgia,serif;box-shadow:0 2px 8px #0009}
+.spin-result #spin-status{margin:0;min-height:0}
+.slip{margin:12px 0;color:#e9d6ac;background:#12251a;border:1px solid #59705b;border-radius:9px;padding:8px 10px}
+.slip summary{font-weight:750}
+#slip-count{float:right;color:#c3d8c2}
+#slip-rows{list-style:none;margin:5px 0 0;padding:0;max-height:155px;overflow:auto}
+#slip-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:5px 0;border-top:1px solid #3c5342;font-size:13px}
+#slip-rows small{grid-column:1/-1;color:#b9cfb7}
+.spin-controls #spin{flex:1 1 120px}
+@media(max-width:440px){.spin-controls button{flex:1 1 42%;min-height:46px}.wheel-rim{border-width:7px}.wheel-area{padding:12px}}

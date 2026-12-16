@@ -57,7 +57,7 @@ export const previewServer = () => {
   const api=roomHandler(store);
   const admin=adminHandler(store);
   const player=playerHandler(store);
-  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html','/roulette.html':'roulette.html','/roulette.css':'roulette.css','/roulette.js':'roulette.js','/roulette-game.mjs':'roulette-game.mjs','/admin.html':'admin.html','/admin.js':'admin.js','/admin.css':'admin.css','/draw.html':'draw.html','/draw.css':'draw.css','/draw.js':'draw.js','/draw-game.mjs':'draw-game.mjs','/account.html':'account.html','/account.js':'account.js','/account.css':'account.css','/player-api.mjs':'player-api.mjs'};
+  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html','/roulette.html':'roulette.html','/roulette.css':'roulette.css','/roulette.js':'roulette.js','/roulette-game.mjs':'roulette-game.mjs','/admin.html':'admin.html','/admin.js':'admin.js','/admin.css':'admin.css','/account.html':'account.html','/account.js':'account.js','/account.css':'account.css','/player-api.mjs':'player-api.mjs'};
   const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'};
   return createServer(async(req,res)=>{
     try{
@@ -79,6 +79,7 @@ export const previewServer = () => {
     }catch{res.writeHead(500).end();}
   });
 };
+
 
 
 
