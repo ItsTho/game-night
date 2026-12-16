@@ -263,7 +263,7 @@ dialog form { justify-content: center; margin-top: 15px; }
 </form>
 </section>
 <details class="hand-guide">
-<summary>Teen Patti hand rankings and house rules</summary><p><strong>House rule:</strong> Burhaan gets a high-pair bonus on 20% of deals. The other 80% use the regular shuffle.</p>
+<summary>Teen Patti hand rankings and house rules</summary>
 <ol>
 <li><b>Trail</b> · Three of the same rank, such as A♠ A♥ A♦.</li>
 <li><b>Pure sequence</b> · Three consecutive cards of the same suit.</li>
@@ -670,23 +670,14 @@ function viewCards(player) {
 get('private-hand').addEventListener('close', () => get('private-cards').replaceChildren());
 get('teen-deal').addEventListener('click', () => {
   const deck = shuffledDeck();
-  const burhaan = Math.random() < 0.20 ? state.players.find(isBurhaan) : undefined;
-  const featuredHand = [];
-  if (burhaan) {
-    const rank = 11 + Math.floor(Math.random() * 4);
-    for (let count = 0; count < 2; count++) {
-      featuredHand.push(deck.splice(deck.findIndex(card => card.rank === rank), 1)[0]);
-    }
-    featuredHand.push(deck.splice(deck.findIndex(card => card.rank !== rank), 1)[0]);
-  }
   revealed = false;
   change(() => {
     for (const player of state.players) {
       player.folded = false;
       player.seen = false;
-      player.hand = player === burhaan ? featuredHand : Array.from({length: 3}, () => deck.pop());
+      player.hand = Array.from({length: 3}, () => deck.pop());
     }
-  }, burhaan ? 'Cards dealt with the Burhaan high-pair house rule.' :
+  }, 
     'Cards dealt. Pass the screen to each player to check their own hand.');
 });
 get('showdown').addEventListener('click', () => {
@@ -726,6 +717,7 @@ render();
 showScreen(new URLSearchParams(location.search).get('game') === 'blackjack' ? 'blackjack' : 'menu');
 </script>
 </html>
+
 
 
 
