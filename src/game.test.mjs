@@ -166,5 +166,15 @@ test('one player wallet follows Teen Patti and roulette and records admin credit
   const retry=await (await send(player,spin,playerCookie)).json();
   assert.equal(retry.wallet.balance,wallet.balance);
   assert.equal(retry.spin.number,result.number);
+  const overdraw=await send(admin,{action:'debit',username:'test_seat',amount:wallet.balance+1},adminCookie);
+  assert.equal(overdraw.status,400);
+  const debit=await send(admin,{action:'debit',username:'test_seat',amount:50},adminCookie);
+  assert.equal(debit.status,200);
+  const removed=(await debit.json()).wallet;
+  assert.equal(removed.balance,wallet.balance-50);
+  assert.equal(removed.entries[0].reason,'Chips removed');
+  assert.equal(removed.entries[0].delta,-50);
   assert.equal((await send(room,{action:'call',code,token:guest.token})).status,200);
 });
+
+

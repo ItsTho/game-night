@@ -101,9 +101,9 @@ function render(){
     result.textContent=n;result.className=color(n);return result;
   }));
 }
-for(const amount of [5,10,25,50,100]){
+for(const amount of [5,10,25,50,100,1000,2000,5000,10000]){
   const chip=document.createElement('button');
-  chip.className='chip';chip.textContent=format(amount);chip.dataset.amount=amount;
+  chip.className='chip';chip.textContent=amount>=1000?'₹'+amount/1000+'k':format(amount);chip.setAttribute('aria-label',format(amount));chip.dataset.amount=amount;
   chip.addEventListener('click',()=>{selected=amount;render();});
   $('chips').append(chip);
 }
@@ -198,6 +198,7 @@ try{
   locked=false;
   render();
 }catch{}
+
 
 
 

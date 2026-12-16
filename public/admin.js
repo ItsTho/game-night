@@ -107,9 +107,25 @@ run(()=>refreshRooms(),{quiet:true});
 
 $('credit-form').addEventListener('submit',event=>{
   event.preventDefault();
+  const form=event.currentTarget;
+  const action=event.submitter?.value;
+  if(action!=='credit'&&action!=='debit'){
+    say('Tap Add chips or Remove chips.');
+    return;
+  }
+  const username=$('credit-name').value.trim();
+  const amount=Number($('credit-amount').value);
+  if(action==='debit'&&!confirm('Remove '+format(amount)+' from '+username+'’s wallet?'))return;
+  $('credit-result').textContent='';
   run(async()=>{
-    const {wallet}=await api('credit',{username:$('credit-name').value,amount:Number($('credit-amount').value)});
-    $('credit-result').textContent='Credit added. '+wallet.username+' now has '+format(wallet.balance)+'.';
-    $('credit-amount').value='';
+    for(const button of form.querySelectorAll('button'))button.disabled=true;
+    try{
+      const {wallet}=await api(action,{username,amount});
+      $('credit-result').textContent=(action==='debit'?'Chips removed. ':'Chips added. ')+
+        wallet.username+' now has '+format(wallet.balance)+'.';
+      $('credit-amount').value='';
+    }finally{
+      for(const button of form.querySelectorAll('button'))button.disabled=false;
+    }
   });
 });

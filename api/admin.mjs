@@ -73,10 +73,14 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
       }
       if(!validSession(request,secret))return json({error:'Sign in as an administrator.'},401);
       if(action==='logout')return cookieResponse('',0);
-      if(action==='credit'){
-        if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return json({error:'Enter a credit from ₹1 to ₹10,00,000.'},400);
+      if(action==='credit'||action==='debit'){
+        if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)return json({error:'Enter a chip adjustment from ₹1 to ₹10,00,000.'},400);
         const name=accountName(username);
-        return json(await editWallet(store,name,account=>post(account,amount,'Admin','Chip credit')));
+        const removing=action==='debit';
+        return json(await editWallet(store,name,account=>{
+          if(removing&&amount>account.balance)throw new Error('Cannot remove more chips than the player has.');
+          post(account,removing?-amount:amount,'Admin',removing?'Chips removed':'Chip credit');
+        }));
       }
       if(action==='rooms'){
         if(typeof cursor!=='string'||!/^\d{1,24}$/.test(cursor))return json({error:'Invalid room cursor.'},400);
@@ -105,4 +109,5 @@ export function adminHandler(store=redis,getSecret=()=>process.env.GAME_NIGHT_AD
   }};
 }
 export default adminHandler();
+
 

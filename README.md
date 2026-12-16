@@ -23,4 +23,5 @@ The admin page is at /admin.html. In the Vercel project, set GAME_NIGHT_ADMIN_PA
 
 ## Player accounts
 
-Use /account.html to register or sign in. Signed-in online Teen Patti and roulette use the same fictional wallet. Guest and same-device play use separate balances. Statements retain the most recent 200 entries. The admin dashboard can credit a wallet by username. Room and wallet changes that move chips are committed atomically.
+Use /account.html to register or sign in. Signed-in online Teen Patti and roulette use the same fictional wallet. Guest and same-device play use separate balances. Statements retain the most recent 200 entries. The admin dashboard can add or remove chips by username. Room and wallet changes that move chips are committed atomically.
+
