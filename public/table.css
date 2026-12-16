@@ -101,3 +101,26 @@ body{background:radial-gradient(ellipse at 50% -20%,#804024 0,transparent 46%),r
 .rank-example{display:inline-flex;gap:3px;vertical-align:middle}.rank-example b{display:grid;place-items:center;min-width:31px;height:35px;background:#f5e7cb;color:#201915;border-radius:4px;font:700 13px Georgia,serif}.rank-example .red{color:#9c272b}
 .rank-guide p{font-size:13px}
 @media(max-width:440px){.rank-guide li>div:first-child{min-width:0;width:55%;padding-right:6px}.rank-example b{min-width:25px;font-size:11px}.rank-guide li span{font-size:11px}#deal-motion i{width:21px;height:30px}}
+
+body{
+  background:radial-gradient(ellipse at 50% -18%,#8e512d 0,transparent 46%),
+    radial-gradient(ellipse at 50% 42%,#4d1b23,transparent 65%),#120a0c;
+}
+header nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mark{display:inline-grid;place-items:center;width:27px;aspect-ratio:1;border-radius:50%;border:1px solid #bd925d;color:#ffdf9d;margin-right:3px;letter-spacing:0;background:#321d18}
+.sound{min-height:36px;font-size:12px}.sound[aria-pressed=true]{border-color:#d9ac70;color:#ffdf9d}
+#seat-count{font-size:12px;color:#c4a99c}
+.stage{background:radial-gradient(ellipse at 50% 30%,#ffc16c32,transparent 64%),repeating-linear-gradient(115deg,#431d2616 0 3px,transparent 3px 8px)}
+.table{box-shadow:0 0 0 1px #c29362,0 4px 0 2px #140c0c,0 28px 46px #000d,0 0 48px #ff9a4e2e,inset 0 1px 8px #ffe6ba85}
+.felt{background:radial-gradient(ellipse at 50% 20%,#63724c52,transparent 70%),repeating-conic-gradient(#ffffff0a 0% 25%,transparent 0% 50%) 0 / 8px 8px,#131b17}
+.deck i,.card.back,#deal-motion i{
+  background:radial-gradient(ellipse,#a8593a38,transparent 66%),
+    repeating-conic-gradient(#dda16a40 0% 25%,transparent 0% 50%) 0 / 7px 7px,#561f21;
+}
+.card:not(.back){box-shadow:0 3px 6px #0008,inset 0 0 0 1px #a67a49;border:2px solid #faf0d6}
+.seat.winner{border-color:#ffdc89;box-shadow:0 0 20px #e5b65975,inset 0 0 18px #a67b383c}
+.seat.winner .seat-monogram{background:#ffdc89;color:#29150c}
+.result{display:grid;background:linear-gradient(145deg,#624421,#281612);border-color:#ecc377;box-shadow:0 0 24px #ffce7e44;padding:8px 14px;border-radius:12px}
+#winner-name{font:700 clamp(16px,3.5vw,24px) Georgia,serif;color:#fff0c9}
+#winner-detail{font-size:12px;color:#f5cb85}
+@media(max-width:450px){header nav{gap:5px}header nav a{font-size:11px}.sound{min-height:34px;padding:4px 7px}.result{padding:6px 7px}#winner-detail{font-size:10px}}
