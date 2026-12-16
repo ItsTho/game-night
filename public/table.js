@@ -1,0 +1,141 @@
+const $ = id => document.getElementById(id);
+const format = value => '₹' + value.toLocaleString('en-IN');
+const say = message => { $('message').textContent = message; };
+let session;
+let room;
+let busy = false;
+let privateHand = false;
+let connected = true;
+let revision = 0;
+try { session = JSON.parse(sessionStorage.getItem('game-night-room')); } catch {}
+const invite = new URL(location.href).searchParams.get('room')?.toUpperCase();
+if (invite) {
+  $('code').value = invite;
+  if (session?.code !== invite) session = null;
+}
+async function api(body) {
+  const response = await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.error),{status:response.status});
+  return result;
+}
+function cards(container, hand, backs=false) {
+  container.replaceChildren();
+  for (const card of hand) {
+    const face=document.createElement('span');
+    face.className='card';
+    if(backs){face.classList.add('back');face.textContent='◆';face.setAttribute('aria-label','Face-down card');}
+    else {
+      face.textContent=({11:'J',12:'Q',13:'K',14:'A'}[card.rank] ?? card.rank)+card.suit;
+      if(card.suit==='♥'||card.suit==='♦') face.classList.add('red');
+    }
+    container.append(face);
+  }
+}
+function render() {
+  $('lobby').hidden=!!room;
+  $('game').hidden=!room;
+  if(!room) return;
+  $('room-code').textContent='Room '+session.code;
+  $('pot').textContent=format(room.pot);
+  $('result').hidden=!room.result;
+  $('result').textContent=room.result ? room.result.names.join(' & ')+' · '+format(room.result.amount)+(room.result.hand ? ' · '+room.result.hand : '') : '';
+  $('seats').replaceChildren(...room.players.map(player=>{
+    const seat=document.createElement('div');
+    seat.className='seat'+(player.self?' self':'')+(player.folded?' folded':'');
+    const name=document.createElement('strong');name.textContent=player.name+(player.self?' · You':'');
+    const balance=document.createElement('small');balance.textContent=format(player.balance);
+    const status=document.createElement('small');
+    status.textContent=room.phase==='lobby'?'Seated':player.folded?'Folded':player.seen?'Seen':'Blind';
+    seat.append(name,balance,status);
+    if(player.shown){const hand=document.createElement('div');hand.className='cards';cards(hand,player.shown);seat.append(hand);}
+    return seat;
+  }));
+  cards($('hand'),room.own.cards ?? (room.own.active?[0,0,0]:[]),!room.own.cards);
+  $('rank').textContent=room.own.rank ?? (room.own.active?'Only you can view this hand.':'Waiting for your next hand.');
+  $('auto').checked=room.players.find(player=>player.self).auto;
+  $('auto').disabled=busy;
+  for(const button of document.querySelectorAll('[data-action]')){
+    const action=button.dataset.action;
+    button.disabled=busy || (action==='deal' ? !room.host||room.phase==='playing'||room.players.filter(p=>p.balance>0).length<2
+      : action==='show' ? !room.host || room.phase!=='playing' : !room.own.active || (action==='peek' && !!room.own.cards)
+      || (action==='call' && (!room.own.due || room.own.due>room.players.find(p=>p.self).balance)));
+    if(action==='call') button.textContent='Call '+format(room.own.due);
+  }
+}
+function removeSession() {
+  revision++;
+  session=null;
+  room=null;
+  try {sessionStorage.removeItem('game-night-room');} catch {}
+  render();
+}
+$('entry').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(busy)return;
+  busy=true;
+  try{
+    const result=await api({action:event.submitter?.value ?? 'join',name:$('name').value,code:$('code').value.trim().toUpperCase()});
+    session={code:result.code,token:result.token};
+    try{sessionStorage.setItem('game-night-room',JSON.stringify(session));}catch{}
+    room=result.room;say('');
+  }catch(error){say(error.message);}
+  finally{busy=false;render();}
+});
+async function sync(action='state',amount) {
+  if(!session || busy)return;
+  const current=++revision;
+  const mutation=action!=='state';
+  if(mutation){busy=true;render();}
+  try {
+    const result=await api({...session,action,amount});
+    if(current!==revision)return;
+    room=result.room;
+    connected=true;
+    if(action==='peek'||!room.own.cards)privateHand=false;
+    if(mutation||$('message').dataset.offline){say('');delete $('message').dataset.offline;}
+  }catch(error){
+    if(current!==revision)return;
+    if(error.status===404)removeSession();
+    if(!error.status||error.status>=500){
+      connected=false;
+      $('message').dataset.offline='true';
+    }
+    say(error.message);
+  }finally{
+    if(mutation)busy=false;
+    render();
+  }
+}
+for(const button of document.querySelectorAll('[data-action]')){
+  button.addEventListener('click',()=>{
+    if(button.dataset.action==='raise'&&!$('amount').reportValidity())return;
+    sync(button.dataset.action,$('amount').valueAsNumber);
+  });
+}
+$('auto').addEventListener('change',()=>sync('auto'));
+$('leave').addEventListener('click',()=>{if(busy)return;removeSession();history.replaceState(null,'',location.pathname);say('');});
+$('invite').addEventListener('click',async()=>{
+  const url=new URL(location.pathname,location.origin);
+  url.searchParams.set('room',session.code);
+  try{
+    if(navigator.share)await navigator.share({title:'Join my Teen Patti table',url:url.href});
+    else {await navigator.clipboard.writeText(url.href);say('Invite link copied.');}
+  }
+  catch(error){if(error.name!=='AbortError')say('Share room code '+session.code+'.');}
+});
+bonus.addEventListener('click',()=>sync('bonus'));
+$('privacy').addEventListener('click',()=>{privateHand=!privateHand;render();});
+for (const button of document.querySelectorAll('[data-add]')) {
+  button.addEventListener('click',()=>{
+    const amount=$('amount');
+    amount.value=Math.min(Number(amount.max),Math.max(0,Math.floor(amount.valueAsNumber||0))+Number(button.dataset.add));
+  });
+}
+setInterval(()=>{if(!document.hidden)sync();},2200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+render();
+sync();
+
+
+

@@ -1,0 +1,1 @@
+{"name":"game-night","private":true,"type":"module","engines":{"node":">=20"},"scripts":{"start":"node src/local.mjs","test":"node --test src/game.test.mjs"}}

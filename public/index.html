@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e1413"><title>Game Night · Teen Patti</title><link rel="stylesheet" href="/table.css"></head>
+<body><main>
+<header><div><p class="eyebrow">GAME NIGHT</p><h1>Teen Patti</h1></div><a href="/local.html">Local games &amp; Blackjack ↗</a></header>
+<section id="lobby" class="lobby">
+<div><h2>Bring your friends to the table.</h2><p>Private rooms for up to eight players. Fictional balances.</p></div>
+<form id="entry">
+<label>Your name<input id="name" maxlength="24" autocomplete="nickname" required></label>
+<label>Room code<input id="code" maxlength="8" autocapitalize="characters" spellcheck="false"></label>
+<div class="buttons"><button value="create">Create room</button><button value="join" class="secondary">Join room</button></div>
+</form></section>
+<section id="game" hidden>
+<div class="room-bar"><div class="room-id"><span id="room-code"></span><span id="connection" aria-live="polite"></span></div><div class="buttons"><button id="invite" class="secondary">Share invite</button><button id="leave" class="secondary">Menu</button></div></div>
+<div class="stage">
+<div class="table"><div class="felt"><div class="deck" aria-hidden="true"><i></i><i></i><i></i></div><p class="eyebrow">TABLE POT</p><strong id="pot">₹0</strong><div id="result" class="result" hidden></div></div></div>
+<div id="seats" aria-label="Players around the table"></div>
+</div>
+<div class="console">
+<div class="hand-box"><div class="hand-heading"><h2>Your hand</h2><button id="privacy" class="secondary" hidden>Hide cards</button></div><div id="hand" class="cards"></div><p id="rank"></p></div>
+<div class="controls"><div class="buttons"><button data-action="deal">Deal cards</button><button data-action="peek" class="secondary">View cards</button><button data-action="call"></button><button data-action="fold" class="secondary">Fold</button><button data-action="show">Showdown</button></div>
+<div class="buttons"><label>Raise by (₹)<input id="amount" type="number" min="1" max="100000" step="1" value="20"></label><button data-action="raise">Raise</button><button class="secondary quick" type="button" data-add="10">+₹10</button><button class="secondary quick" type="button" data-add="50">+₹50</button><label class="check"><input id="auto" type="checkbox"> Auto-match</label></div></div>
+</div></section>
+<p id="message" role="status"></p>
+<details><summary>Hand rankings and table rules</summary><p>Trail, pure sequence, sequence, color, pair, high card. A-K-Q is the highest sequence, followed by A-2-3. Suits do not break ties. The server shuffles a 52-card deck for each hand. Blind players call for half, rounded up to a whole rupee. Seen players pay the full outstanding amount. Everyone must call or fold before the host starts a showdown. Winners split tied pots, with odd rupees assigned in seat order.</p></details>
+</main><script type="module" src="/table.js"></script></body></html>
+
+

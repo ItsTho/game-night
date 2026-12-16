@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {previewServer} from './preview.mjs';
+
+test('two browser sessions can play one hand without leaking cards',async t=>{
+  const server=previewServer().listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  assert.match(await (await fetch(origin)).text(),/Game Night/);
+  async function api(action,fields={},status=200){
+    const response=await fetch(origin+'/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})});
+    const data=await response.json();
+    assert.equal(response.status,status,JSON.stringify(data));
+    return data;
+  }
+  const host=await api('create',{name:'Host'});
+  const guest=await api('join',{code:host.code,name:'Friend'});
+  const H={code:host.code,token:host.token};
+  const G={code:host.code,token:guest.token};
+  await api('state',{...H,token:'a'.repeat(48)},400);
+  const dealt=(await api('deal',H)).room;
+  assert.equal(dealt.own.cards,null);
+  const peek=(await api('peek',H)).room;
+  assert.equal(peek.own.cards.length,3);
+  const hidden=(await api('state',G)).room;
+  assert.equal(hidden.own.cards,null);
+  assert.ok(hidden.players.every(p=>!('shown' in p) && !('id' in p)));
+  assert.equal((await api('raise',{...H,amount:51})).room.pot,51);
+  assert.equal((await api('state',G)).room.own.due,26);
+  await api('show',H,400);
+  assert.equal((await api('call',G)).room.pot,77);
+  const settled=(await api('show',H)).room;
+  assert.equal(settled.pot,0);
+  assert.equal(settled.result.amount,77);
+  assert.equal(settled.players.reduce((sum,p)=>sum+p.balance,0),2000);
+  assert.equal(new Set(settled.players.flatMap(p=>p.shown).map(c=>c.rank+c.suit)).size,6);
+  await api('deal',H);
+  await api('auto',G);
+  assert.equal((await api('raise',{...H,amount:20})).room.pot,20);
+  const folded=(await api('fold',G)).room;
+  assert.deepEqual(folded.result.names,['Host']);
+  assert.equal(folded.result.reveal,false);
+});
+
+
