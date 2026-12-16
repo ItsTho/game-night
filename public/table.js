@@ -65,10 +65,19 @@ function cards(container, hand, backs=false) {
     container.append(face);
   }
 }
+const ruleText='Room 220066 house rule: Burhaan has a 20% chance per deal of a pair of Jacks or higher.';
+function updateRule(id,code) {
+  const notice=$(id);
+  notice.hidden=localMode || code!=='220066';
+  notice.textContent=notice.hidden?'':ruleText;
+}
+$('code').addEventListener('input',()=>updateRule('join-rule',$('code').value.trim()));
 function render() {
+  updateRule('join-rule',$('code').value.trim());
   $('lobby').hidden=!!room;
   $('game').hidden=!room;
   if(!room) return;
+  updateRule('table-rule',session.code);
   $('room-code').textContent=localMode?'Shared device':'Room '+session.code;
   $('connection').textContent=localMode?'Local':connected?'Live':'Reconnecting…';
   $('local-seats').hidden=!localMode;
@@ -223,6 +232,7 @@ if(localMode){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
 
 
 

@@ -48,7 +48,7 @@ return {async fetch(request) {
       const room=JSON.parse(raw);
       if(action==='state') return json({room:view(room,token)});
       if(action==='join') join(room,id,nameOf(body.name));
-      else act(room,token,action,amount);
+      else act(room,token,action,amount,{highPairRule:code==='220066'});
       if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl])){
         return json(action==='join' ? {code,token:id,room:view(room,id)} : {room:view(room,token)});
       }
@@ -61,4 +61,5 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 

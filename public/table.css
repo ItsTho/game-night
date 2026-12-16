@@ -86,3 +86,5 @@ body{background:radial-gradient(ellipse at 50% -20%,#804024 0,transparent 46%),r
 @keyframes card-reveal{from{transform:perspective(280px) rotateY(-75deg);opacity:.2}to{transform:perspective(280px) rotateY(0);opacity:1}}
 @keyframes result-arrive{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.dealing .deck i,.settled #result,#hand .face-up{animation:none!important}}
+
+.room-rule{color:#f1cb8b;font-size:13px;padding:8px 12px;border:1px solid #795442;border-radius:8px;background:#321f1b}
