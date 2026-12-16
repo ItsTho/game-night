@@ -175,3 +175,9 @@ header nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .directory li button{min-width:70px}
 #listing-setting{flex-basis:100%;min-height:34px;justify-content:flex-start}
 @media(max-width:650px){.directory{padding:12px}#entry{scroll-margin-top:12px}.directory li button{min-height:46px}}
+
+#moderation{background:#39271b;border:1px solid #bd925d;border-radius:8px;color:#ffe1a6;padding:8px 10px;font-size:13px}
+#deal-motion .confetti{position:absolute;top:0;width:7px;height:13px;animation:admin-confetti 1.45s cubic-bezier(.2,.5,.7,1) both}
+@keyframes admin-confetti{0%{transform:translateY(-15px) rotate(0);opacity:1}90%{opacity:1}100%{transform:translateY(440px) rotate(580deg);opacity:0}}
+.stage.admin-glow{animation:admin-shine 1.8s ease-out}
+@keyframes admin-shine{25%{filter:brightness(1.45) saturate(1.15)}70%{filter:brightness(1.13)}}

@@ -1,10 +1,12 @@
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {roomHandler} from '../api/room.mjs';
+import {adminHandler} from '../api/admin.mjs';
 
 export function memoryStore() {
   const rooms = new Map();
   const listed = new Map();
+  const attempts = new Map();
   return async ([command, ...args]) => {
     if (command==='ZREVRANGEBYSCORE') {
       return [...listed].filter(([,expires])=>expires>=Number(args[2]))
@@ -18,6 +20,12 @@ export function memoryStore() {
       for(const [id,until] of listed)if(until<=now)listed.delete(id);
       listed.set(code,expires);
       return 1;
+    }
+    if(command==='SCAN')return ['0',[...rooms.keys()]];
+    if(command==='EVAL' && String(args[0]).includes("redis.call('INCR'")){
+      const count=(attempts.get(args[2])??0)+1;
+      attempts.set(args[2],count);
+      return count;
     }
     if (command==='GET') return rooms.get(args[0]) ?? null;
     if (command==='SET') {
@@ -35,17 +43,20 @@ export function memoryStore() {
   };
 }
 export const previewServer = () => {
-  const api=roomHandler(memoryStore());
-  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html','/roulette.html':'roulette.html','/roulette.css':'roulette.css','/roulette.js':'roulette.js','/roulette-game.mjs':'roulette-game.mjs'};
+  const store=memoryStore();
+  const api=roomHandler(store);
+  const admin=adminHandler(store);
+  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html','/roulette.html':'roulette.html','/roulette.css':'roulette.css','/roulette.js':'roulette.js','/roulette-game.mjs':'roulette-game.mjs','/admin.html':'admin.html','/admin.js':'admin.js','/admin.css':'admin.css'};
   const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'};
   return createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
-      if(url.pathname==='/api/room'){
+      if(url.pathname==='/api/room'||url.pathname==='/api/admin'){
         const chunks=[];
         let bytes=0;
         for await(const chunk of req){bytes+=chunk.length;if(bytes>4096){res.writeHead(413).end();return;}chunks.push(chunk);}
-        const response=await api.fetch(new Request(url,{method:req.method,body:req.method==='POST'?Buffer.concat(chunks):undefined}));
+        const handler=url.pathname==='/api/admin'?admin:api;
+        const response=await handler.fetch(new Request(url,{method:req.method,headers:req.headers,body:req.method==='POST'?Buffer.concat(chunks):undefined}));
         res.writeHead(response.status,Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
         return;
@@ -57,6 +68,7 @@ export const previewServer = () => {
     }catch{res.writeHead(500).end();}
   });
 };
+
 
 
 

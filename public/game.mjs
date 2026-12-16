@@ -73,7 +73,7 @@ function scheduleDeal(room) {
   room.nextDealAt ??= Date.now() + (room.phase==='finished' ? 7500 : 3600);
 }
 export function advance(room,now=Date.now()) {
-  if(room.phase==='playing') return false;
+  if(room.paused || room.phase==='closed' || room.phase==='playing') return false;
   const previous=room.nextDealAt;
   scheduleDeal(room);
   if(room.nextDealAt && now>=room.nextDealAt) {
@@ -131,7 +131,7 @@ export function view(room,id) {
   const own=room.players.find(p=>p.id===id);
   if (!own) fail('Join the room first.');
   return {
-    host:room.host===id, phase:room.phase, handNumber:room.handNumber??0, nextDealAt:room.nextDealAt??null, level:room.level, pot:room.pot, result:room.result,
+    host:room.host===id, paused:!!room.paused, notice:room.notice??null, phase:room.phase, handNumber:room.handNumber??0, nextDealAt:room.nextDealAt??null, level:room.level, pot:room.pot, result:room.result,
     players:room.players.map(p=>({
       name:p.name,balance:p.balance,self:p===own,waiting:room.phase==='playing' && !p.hand,folded:!!p.folded,seen:!!p.seen,auto:p.auto,matched:p.matched??0,
       ...(room.phase==='finished' && room.result.reveal && !p.folded && p.hand ? {shown:p.hand,rank:rank(p.hand)[0]} : {})
@@ -144,6 +144,7 @@ export function view(room,id) {
     }
   };
 }
+
 
 
 

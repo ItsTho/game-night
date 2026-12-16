@@ -40,6 +40,7 @@ let connected = true;
 let revision = 0;
 let reading = false;
 let listing = false;
+let seenNotice;
 let renderedPhase;
 let animatedHand;
 let audio;
@@ -172,6 +173,31 @@ function updateTurnPanel(){
   updateRaiseQuote();
 }
 $('amount').addEventListener('input',updateRaiseQuote);
+function renderModeration(){
+  const message=$('moderation');
+  message.hidden=!room.paused&&!room.notice;
+  message.textContent=[room.paused?'Table paused by an administrator.':'',room.notice?'Admin · '+room.notice.message:''].filter(Boolean).join(' ');
+  if(room.notice?.id===seenNotice)return;
+  seenNotice=room.notice?.id;
+  if(!room.notice||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const stage=document.querySelector('.stage');
+  if(room.notice.kind==='glow'){
+    stage.classList.remove('admin-glow');
+    requestAnimationFrame(()=>stage.classList.add('admin-glow'));
+  }
+  if(room.notice.kind==='confetti'){
+    const layer=$('deal-motion');
+    for(let index=0;index<26;index++){
+      const piece=document.createElement('em');
+      piece.className='confetti';
+      piece.style.left=(index*31%100)+'%';
+      piece.style.background=['#e8bd77','#d46762','#83c4a2','#f1dfa2'][index%4];
+      piece.style.animationDelay=(index%7)*35+'ms';
+      layer.append(piece);
+      piece.addEventListener('animationend',()=>piece.remove(),{once:true});
+    }
+  }
+}
 function render() {
   $('lobby').hidden=!!room;
   $('game').hidden=!room;
@@ -222,6 +248,7 @@ function render() {
   }));
   updateCountdown();
   updateTurnPanel();
+  renderModeration();
   if(room.phase==='playing' && animatedHand!==room.handNumber){
     animatedHand=room.handNumber;
     dealAnimation();
@@ -242,7 +269,7 @@ function render() {
   $('auto').disabled=busy;
   for(const button of document.querySelectorAll('[data-action]')){
     const action=button.dataset.action;
-    button.disabled=busy || (action==='deal' ? (!room.host&&!localMode)||room.phase==='playing'||room.players.filter(p=>p.balance>0).length<2
+    button.disabled=busy || room.paused || (action==='deal' ? (!room.host&&!localMode)||room.phase==='playing'||room.players.filter(p=>p.balance>0).length<2
       : action==='show' ? (!room.host&&!localMode) || room.phase!=='playing' : !room.own.active || (action==='peek' && !!room.own.cards)
       || (action==='call' && (!room.own.due || room.own.due>room.players.find(p=>p.self).balance)));
     if(action==='call') button.textContent='Call '+format(room.own.due);
@@ -254,6 +281,7 @@ function removeSession() {
   room=null;
   renderedPhase=undefined;
   animatedHand=undefined;
+  seenNotice=undefined;
   document.querySelector('.felt').classList.remove('dealing','settled');
   document.getElementById("invite-fallback").hidden=true;
   try {sessionStorage.removeItem(localMode?localKey:'game-night-room');} catch {}
@@ -436,3 +464,4 @@ if(!localMode){
   loadRooms();
   setInterval(()=>{if(!document.hidden)loadRooms();},12000);
 }
+

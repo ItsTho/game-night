@@ -1,8 +1,8 @@
 import {randomBytes} from 'node:crypto';
 import {act,advance,create,join,nameOf,view} from '../src/game.mjs';
 
-const ttl = 86400;
-const key = code => 'game-night:v1:' + code;
+export const ttl = 86400;
+export const key = code => 'game-night:v1:' + code;
 const directory = 'game-night:directory:v1';
 const publish = "if not redis.call('SET',KEYS[1],ARGV[1],'EX',ARGV[2],'NX') then return 0 end redis.call('ZREMRANGEBYSCORE',KEYS[2],'-inf',ARGV[4]); redis.call('ZADD',KEYS[2],ARGV[5],ARGV[3]); return 1";
 async function listRooms(store) {
@@ -12,11 +12,11 @@ async function listRooms(store) {
   return rows.flatMap((raw,index)=>{
     if(!raw)return [];
     const room=JSON.parse(raw);
-    if(!room.listed)return [];
+    if(!room.listed||room.phase==='closed')return [];
     return [{code:codes[index],seats:room.players.length,playing:room.phase==='playing'}];
   });
 }
-async function redis(command) {
+export async function redis(command) {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) throw new Error('Room storage is unavailable. Connect Redis to this project.');
@@ -29,8 +29,8 @@ async function redis(command) {
   if (data.error) throw new Error('Room storage is temporarily unavailable.');
   return data.result;
 }
-const swap = "if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1 end return 0";
-const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+export const swap = "if redis.call('GET',KEYS[1])==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]); return 1 end return 0";
+export const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export function roomHandler(store = redis) {
 return {async fetch(request) {
   if(request.method!=='POST') return json({error:'Use POST.'},405);
@@ -66,6 +66,7 @@ return {async fetch(request) {
       const raw=await store(['GET',key(code)]);
       if(!raw) return json({error:'Room not found or expired.'},404);
       const room=JSON.parse(raw);
+      if(room.phase==='closed')return json({error:'An administrator closed this room.'},410);
       if(action==='state') {
         view(room,token);
         if(!advance(room)) return json({room:view(room,token)});
@@ -74,6 +75,7 @@ return {async fetch(request) {
         }
         continue;
       }
+      if(room.paused && action!=='join')return json({error:'This room is paused by an administrator.'},409);
       if(action==='join') join(room,id,nameOf(body.name));
       else act(room,token,action,amount);
       if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl])){
@@ -89,6 +91,7 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 
 
 

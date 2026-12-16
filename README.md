@@ -16,3 +16,7 @@ Run `npm start` from this folder and open http://127.0.0.1:4173. The preview use
 Rooms expire after 24 hours without a game action. Live seats refresh roughly every two seconds. A browser tab uses its seat token to access its own hand. The host deals and starts showdown once all active players have called or folded. If there is one active seat left, it wins immediately.
 
 
+
+## Admin console
+
+The admin page is at /admin.html. In the Vercel project, set GAME_NIGHT_ADMIN_PASSWORD as a sensitive production environment variable. Use a unique password of at least 20 characters and redeploy. The dashboard uses a secure four-hour session cookie. It shows room activity, seats, balances, and public results. It can post help, trigger table effects, pause play, and close a room. Private hands and seat tokens are excluded from the dashboard.

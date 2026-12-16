@@ -90,3 +90,41 @@ test('European roulette covers all pockets and pays zero only straight up',async
   assert.equal(payout({number32:10,red:10,even:10,high:10,dozen3:10,column2:10},32),480);
   for(let i=0;i<37;i++)assert.ok(wheel.includes(spinNumber()));
 });
+
+test('admin commands require credentials and never return private cards',async()=>{
+  const {adminHandler}=await import('../api/admin.mjs');
+  const {roomHandler}=await import('../api/room.mjs');
+  const {memoryStore}=await import('./preview.mjs');
+  const store=memoryStore();
+  const admin=adminHandler(store,()=> 'test-only-password-at-least-twenty');
+  const room=roomHandler(store);
+  function send(handler,body,cookie=''){
+    return handler.fetch(new Request('https://example.com/api/admin',{
+      method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify(body)
+    }));
+  }
+  assert.equal((await send(admin,{action:'rooms'})).status,401);
+  assert.equal((await send(admin,{action:'login',password:'incorrect'})).status,401);
+  const login=await send(admin,{action:'login',password:'test-only-password-at-least-twenty'});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const created=await (await send(room,{action:'create',name:'Host'})).json();
+  const {code,token}=created;
+  await send(room,{action:'join',code,name:'Friend'});
+  await send(room,{action:'deal',code,token});
+  await send(room,{action:'peek',code,token});
+  const list=await (await send(admin,{action:'rooms'},cookie)).json();
+  assert.equal(list.rooms[0].code,code);
+  assert.equal(list.rooms[0].players[0].seen,true);
+  assert.equal(list.rooms[0].players[0].hand,undefined);
+  assert.equal(list.rooms[0].players[0].id,undefined);
+  assert.equal((await send(admin,{action:'pause',code},cookie)).status,200);
+  assert.equal((await send(room,{action:'raise',amount:20,code,token})).status,409);
+  await send(admin,{action:'notice',code,message:'Need help? Ask the admin.'},cookie);
+  const paused=await (await send(room,{action:'state',code,token})).json();
+  assert.equal(paused.room.notice.message,'Need help? Ask the admin.');
+  await send(admin,{action:'resume',code},cookie);
+  assert.equal((await send(room,{action:'raise',amount:20,code,token})).status,200);
+  await send(admin,{action:'close',code},cookie);
+  assert.equal((await send(room,{action:'state',code,token})).status,410);
+});

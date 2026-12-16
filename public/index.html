@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e1413"><title>Game Night · Teen Patti</title><link rel="stylesheet" href="/table.css?v=12"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1e1413"><title>Game Night · Teen Patti</title><link rel="stylesheet" href="/table.css?v=13"></head>
 <body><main>
 <header><div><p class="eyebrow"><span class="brand-mark" aria-hidden="true">♠</span> GAME NIGHT</p><h1>Teen Patti</h1></div><nav><button id="sound" class="secondary sound" type="button" aria-pressed="false">Sound off</button><a id="mode-link" href="/?mode=local">Same-device table</a> · <a href="/local.html?game=blackjack">Blackjack</a> · <a href="/roulette.html">Roulette</a></nav></header>
 <section id="lobby" class="lobby">
@@ -22,7 +22,7 @@
 </div>
 <div class="console">
 <div class="hand-box"><div class="hand-heading"><h2>Your hand</h2><button id="privacy" class="secondary" hidden>Hide cards</button></div><div id="hand" class="cards"></div><p id="rank"></p></div>
-<div class="controls"><div class="turn-panel"><span id="round-label"></span><span id="wager-label"></span></div><p id="game-status" role="status"></p><div class="buttons"><button data-action="deal">Deal now</button><button data-action="peek" class="secondary">View cards</button><button data-action="call"></button><button data-action="fold" class="secondary">Fold</button><button data-action="show">Showdown</button></div>
+<div class="controls"><div class="turn-panel"><span id="round-label"></span><span id="wager-label"></span></div><p id="moderation" role="status" hidden></p><p id="game-status" role="status"></p><div class="buttons"><button data-action="deal">Deal now</button><button data-action="peek" class="secondary">View cards</button><button data-action="call"></button><button data-action="fold" class="secondary">Fold</button><button data-action="show">Showdown</button></div>
 <div class="buttons raise-controls"><label>Raise by (₹)<input id="amount" type="number" inputmode="numeric" min="1" max="100000" step="1" value="20"></label><button data-action="raise">Raise</button><button class="secondary quick" type="button" data-add="10">+₹10</button><button class="secondary quick" type="button" data-add="50">+₹50</button><label class="check"><input id="auto" type="checkbox"> Auto-match</label><p id="raise-quote" aria-live="polite"></p></div></div>
 </div></section>
 <p id="message" role="status"></p>
@@ -37,7 +37,8 @@
 </ol>
 <p>A-K-Q is the highest sequence, followed by A-2-3. Suits do not break ties. Blind players call for half, rounded up. All active players must call or fold before showdown. Tied winners split the pot.</p>
 </details>
-</main><script type="module" src="/table.js?v=12"></script></body></html>
+</main><script type="module" src="/table.js?v=13"></script></body></html>
+
 
 
 
