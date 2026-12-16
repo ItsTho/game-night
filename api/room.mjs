@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {act,create,join,nameOf,view} from '../src/game.mjs';
+import {act,advance,create,join,nameOf,view} from '../src/game.mjs';
 
 const ttl = 86400;
 const key = code => 'game-night:v1:' + code;
@@ -47,7 +47,14 @@ return {async fetch(request) {
       const raw=await store(['GET',key(code)]);
       if(!raw) return json({error:'Room not found or expired.'},404);
       const room=JSON.parse(raw);
-      if(action==='state') return json({room:view(room,token)});
+      if(action==='state') {
+        view(room,token);
+        if(!advance(room)) return json({room:view(room,token)});
+        if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl])) {
+          return json({room:view(room,token)});
+        }
+        continue;
+      }
       if(action==='join') join(room,id,nameOf(body.name));
       else act(room,token,action,amount);
       if(await store(['EVAL',swap,1,key(code),raw,JSON.stringify(room),ttl])){
@@ -62,6 +69,7 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+
 
 
 

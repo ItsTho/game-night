@@ -27,7 +27,7 @@ export function rank(cards) {
   const [a,b,c] = cards.map(card => card.rank).sort((x,y) => y-x);
   const suited = cards.every(card => card.suit === cards[0].suit);
   const run = a === 14 && b === 3 && c === 2 ? 13.5 : a-b === 1 && b-c === 1 ? a : 0;
-  if (a === c) return ['Trail',5,a];
+  if (a === c) return ['Trio',5,a];
   if (suited && run) return ['Pure sequence',4,run];
   if (run) return ['Sequence',3,run];
   if (suited) return ['Color',2,a,b,c];
@@ -40,13 +40,14 @@ function compare(a,b) {
 }
 const seat = (id,name) => ({id,name,balance:1000,auto:false});
 export function create(id,name) {
-  return {host:id, phase:'lobby', players:[seat(id,name)], level:0, pot:0, result:null};
+  return {host:id, phase:'lobby', players:[seat(id,name)], level:0, pot:0, result:null, handNumber:0, nextDealAt:null};
 }
 export function join(room,id,name) {
 
   if (room.players.length >= 8) fail('This table is full.');
   if (room.players.some(player => player.name.toLowerCase() === name.toLowerCase())) fail('That name is already seated.');
   room.players.push({...seat(id,name), folded:room.phase==='playing'});
+  scheduleDeal(room);
 }
 export const cost = (player,level) => Math.ceil(Math.max(0,level-(player.matched ?? 0))/(player.seen ? 1 : 2));
 function pay(room,player,level) {
@@ -65,6 +66,21 @@ function finish(room, survivors, reveal) {
   room.result = {names:winners.map(p=>p.name),amount,hand:best?.[0] ?? '',reveal};
   room.pot = 0;
   room.phase = 'finished';
+  scheduleDeal(room);
+}
+function scheduleDeal(room) {
+  if(room.phase==='playing' || room.players.filter(p=>p.balance>0).length<2) return;
+  room.nextDealAt ??= Date.now() + (room.phase==='finished' ? 7500 : 3600);
+}
+export function advance(room,now=Date.now()) {
+  if(room.phase==='playing') return false;
+  const previous=room.nextDealAt;
+  scheduleDeal(room);
+  if(room.nextDealAt && now>=room.nextDealAt) {
+    act(room,room.host,'deal');
+    return true;
+  }
+  return previous!==room.nextDealAt;
 }
 export function act(room,id,action,amount) {
   const player = room.players.find(p=>p.id===id);
@@ -76,6 +92,7 @@ export function act(room,id,action,amount) {
     if (active.length<2) fail('At least two players need a balance.');
     const cards=deck();
     room.phase='playing'; room.level=0; room.pot=0; room.result=null;
+    room.handNumber=(room.handNumber ?? 0)+1; room.nextDealAt=null;
     for (const p of room.players) {
       p.hand=p.balance>0 ? cards.splice(0,3) : null;
       p.folded=!p.hand; p.seen=false; p.matched=0;
@@ -114,7 +131,7 @@ export function view(room,id) {
   const own=room.players.find(p=>p.id===id);
   if (!own) fail('Join the room first.');
   return {
-    host:room.host===id, phase:room.phase, level:room.level, pot:room.pot, result:room.result,
+    host:room.host===id, phase:room.phase, handNumber:room.handNumber??0, nextDealAt:room.nextDealAt??null, level:room.level, pot:room.pot, result:room.result,
     players:room.players.map(p=>({
       name:p.name,balance:p.balance,self:p===own,waiting:room.phase==='playing' && !p.hand,folded:!!p.folded,seen:!!p.seen,auto:p.auto,matched:p.matched??0,
       ...(room.phase==='finished' && room.result.reveal && !p.folded && p.hand ? {shown:p.hand,rank:rank(p.hand)[0]} : {})
@@ -127,6 +144,7 @@ export function view(room,id) {
     }
   };
 }
+
 
 
 

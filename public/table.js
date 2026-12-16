@@ -1,4 +1,4 @@
-import {act,create,join,nameOf,view} from './game.mjs';
+import {act,advance,create,join,nameOf,view} from './game.mjs';
 const localMode = new URLSearchParams(location.search).get('mode') === 'local';
 let localRoom;
 let localPlayer;
@@ -17,6 +17,7 @@ function localAction(body) {
       saveLocal();
       return {code:'LOCAL',token:localPlayer,room:view(localRoom,localPlayer)};
     case 'state':
+      if(advance(localRoom)) saveLocal();
       return {room:view(localRoom,localPlayer)};
     default:
       act(localRoom,body.action==='deal'||body.action==='show' ? localRoom.host : localPlayer,body.action,body.amount);
@@ -38,6 +39,7 @@ let connected = true;
 let revision = 0;
 let reading = false;
 let renderedPhase;
+let animatedHand;
 try { session = localMode ? (localRoom ? {code:'LOCAL',token:localPlayer} : null) : JSON.parse(sessionStorage.getItem('game-night-room')); } catch {}
 const invite = new URL(location.href).searchParams.get('room')?.toUpperCase();
 if (invite) {
@@ -64,6 +66,37 @@ function cards(container, hand, backs=false) {
     }
     container.append(face);
   }
+}
+function dealAnimation() {
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const flight=$('deal-motion');
+  flight.replaceChildren();
+  const bounds=flight.getBoundingClientRect();
+  const origin=document.querySelector('.deck').getBoundingClientRect();
+  const originX=origin.left+origin.width/2-bounds.left;
+  const originY=origin.top+origin.height/2-bounds.top;
+  const seats=[...$('seats').children].filter((_,index)=>!room.players[index].folded);
+  for(let card=0;card<3;card++){
+    seats.forEach((seat,index)=>{
+      const target=seat.getBoundingClientRect();
+      const piece=document.createElement('i');
+      piece.style.left=originX+'px';
+      piece.style.top=originY+'px';
+      flight.append(piece);
+      const dx=target.left+target.width/2-bounds.left-originX+(card-1)*8;
+      const dy=target.top+target.height/2-bounds.top-originY;
+      piece.animate([
+        {transform:'translate(-50%,-50%) rotate(-12deg) scale(.75)',opacity:1},
+        {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) rotate('+((card-1)*10)+'deg)',opacity:.94},
+        {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.85)',opacity:0}
+      ],{duration:530,delay:(card*seats.length+index)*58,easing:'ease-out'}).finished.then(()=>piece.remove(),()=>piece.remove());
+    });
+  }
+}
+function updateCountdown(){
+  if(!room)return;
+  const remaining=room.nextDealAt?Math.max(0,Math.ceil((room.nextDealAt-Date.now())/1000)):null;
+  $('deal-status').textContent=remaining===null?'':remaining?'Next deal in '+remaining+'s':'Dealing…';
 }
 function render() {
   $('lobby').hidden=!!room;
@@ -100,6 +133,11 @@ function render() {
     if(player.shown){const hand=document.createElement('div');hand.className='cards';cards(hand,player.shown);seat.append(hand);}
     return seat;
   }));
+  updateCountdown();
+  if(room.phase==='playing' && animatedHand!==room.handNumber){
+    animatedHand=room.handNumber;
+    dealAnimation();
+  }
   const visible=privateHand ? null : room.own.cards;
   const hand=$('hand');
   const signature=visible ? visible.map(card=>card.rank+card.suit).join('/') : room.own.active ? 'blind' : '';
@@ -127,6 +165,7 @@ function removeSession() {
   session=null;
   room=null;
   renderedPhase=undefined;
+  animatedHand=undefined;
   document.querySelector('.felt').classList.remove('dealing','settled');
   try {sessionStorage.removeItem(localMode?localKey:'game-night-room');} catch {}
   render();
@@ -218,11 +257,19 @@ if(localMode){
     sync();
   });
 } else {
-  setInterval(()=>{if(!document.hidden)sync();},1800);
+
 }
+setInterval(()=>{
+  if(document.hidden)return;
+  updateCountdown();
+  if(localMode && room?.nextDealAt && Date.now()>=room.nextDealAt)sync();
+},1000);
+if(!localMode)setInterval(()=>{if(!document.hidden)sync();},1800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
+
 
 
 

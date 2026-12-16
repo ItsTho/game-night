@@ -57,3 +57,21 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
 
 
 
+
+test('automatic deals wait for two seats and leave time for the result',async()=>{
+  const {act,advance,create,join,rank,view}=await import('./game.mjs');
+  const room=create('a','A');
+  assert.equal(advance(room),false);
+  join(room,'b','B');
+  assert.equal(advance(room,room.nextDealAt-1),false);
+  assert.equal(advance(room,room.nextDealAt),true);
+  assert.equal(room.handNumber,1);
+  assert.equal(view(room,'b').own.cards,null);
+  act(room,'b','fold');
+  assert.equal(room.phase,'finished');
+  assert.equal(advance(room,room.nextDealAt-1),false);
+  assert.equal(advance(room,room.nextDealAt),true);
+  assert.equal(room.handNumber,2);
+  const trio=[{rank:14,suit:'♠'},{rank:14,suit:'♥'},{rank:14,suit:'♦'}];
+  assert.equal(rank(trio)[0],'Trio');
+});
