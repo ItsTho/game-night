@@ -80,11 +80,15 @@ function render() {
   $('seats').replaceChildren(...room.players.map(player=>{
     const seat=document.createElement('div');
     seat.className='seat'+(player.self?' self':'')+(player.folded?' folded':'');
+    const initial=document.createElement('span');
+    initial.className='seat-monogram';
+    initial.setAttribute('aria-hidden','true');
+    initial.textContent=Array.from(player.name)[0].toUpperCase();
     const name=document.createElement('strong');name.textContent=player.name+(player.self?' · You':'');
     const balance=document.createElement('small');balance.textContent=format(player.balance);
     const status=document.createElement('small');
     status.textContent=room.phase==='lobby'?'Seated':player.waiting?'Next hand':player.folded?'Folded':player.seen?'Seen':'Blind';
-    seat.append(name,balance,status);
+    seat.append(initial,name,balance,status);
     if(player.shown){const hand=document.createElement('div');hand.className='cards';cards(hand,player.shown);seat.append(hand);}
     return seat;
   }));
@@ -204,6 +208,7 @@ if(localMode){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
 
 
 

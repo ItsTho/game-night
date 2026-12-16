@@ -29,13 +29,18 @@ return {async fetch(request) {
     if(action==='create'){
       const name=nameOf(body.name);
       for(let attempt=0;attempt<4;attempt++){
-        const code=randomBytes(4).toString('hex').toUpperCase();
+        const chosen=body.code;
+        if(chosen && (typeof chosen!=='string' || !/^[0-9]{6}$/.test(chosen))) {
+          throw new Error('Custom codes must be exactly six digits.');
+        }
+        const code=chosen || randomBytes(4).toString('hex').toUpperCase();
         const room=create(id,name);
         if(await store(['SET',key(code),JSON.stringify(room),'EX',ttl,'NX'])) return json({code,token:id,room:view(room,id)});
+        if(chosen) return json({error:'That room code is already in use. Join it or clear the code to create another.'},409);
       }
       throw new Error('Could not create a room. Try again.');
     }
-    if(typeof code!=='string' || !/^[A-F0-9]{8}$/.test(code)) throw new Error('Enter the eight-character room code.');
+    if(typeof code!=='string' || !/^(?:[A-F0-9]{8}|[0-9]{6})$/.test(code)) throw new Error('Enter the six-digit or eight-character room code.');
     if(action!=='join' && (typeof token!=='string' || !/^[a-f0-9]{48}$/.test(token))) throw new Error('Join the room first.');
     for(let attempt=0;attempt<5;attempt++){
       const raw=await store(['GET',key(code)]);
@@ -56,3 +61,4 @@ return {async fetch(request) {
 
 }
 export default roomHandler();
+

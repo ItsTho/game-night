@@ -58,3 +58,17 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 #local-seats select{font:inherit;min-height:44px;border:1px solid #805941;border-radius:8px;background:#120d0d;color:var(--ink);padding:8px}
 #game-status{color:var(--gold);font-size:13px}
 #game-status:empty{display:none}
+
+body{background:radial-gradient(ellipse at 50% -20%,#804024 0,transparent 46%),radial-gradient(ellipse at 50% 48%,#38181d,transparent 65%),#110b0c}
+.stage{background:radial-gradient(ellipse at center,#df965621,transparent 65%);border-radius:32px}
+.table{border-color:#211916;background:repeating-linear-gradient(105deg,#39180f85 0 2px,transparent 3px 8px),linear-gradient(130deg,#64291b,#d38351 24%,#85341f 55%,#cc7347 72%,#572016);box-shadow:0 0 0 1px #b28254,0 3px 0 2px #130d0c,0 25px 36px #000c,inset 0 1px 7px #ffe6ba85}
+.felt{background:radial-gradient(ellipse at 50% 30%,#54674736,transparent 70%),repeating-conic-gradient(#ffffff07 0% 25%,transparent 0% 50%) 0 / 8px 8px,#151e18;box-shadow:inset 0 0 45px #000,0 0 0 3px #4b1d13}
+.rail-details{position:absolute;inset:0;pointer-events:none}
+.rail-details i{position:absolute;width:clamp(13px,2.4vw,24px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 48% 56%,#100a09 39%,#664a2c 49%,#f0c992 59%,#7f5633 70%);box-shadow:0 2px 2px #160b09}
+.rail-details i:nth-child(1){left:16%;top:8%}.rail-details i:nth-child(2){right:16%;top:8%}.rail-details i:nth-child(3){left:16%;bottom:8%}.rail-details i:nth-child(4){right:16%;bottom:8%}
+.seat{position:relative;border-radius:14px;background:linear-gradient(150deg,#35231e,#1a1313 72%);box-shadow:0 4px 18px #000a,inset 0 1px #ffffff15}
+.seat.self{box-shadow:0 0 15px #e6ae5940,0 4px 18px #000a}
+.seat-monogram{display:grid;place-items:center;float:left;width:28px;aspect-ratio:1;margin:0 7px 3px 0;border-radius:50%;border:1px solid #aa7e52;color:#f8d496;background:#472820;font:600 14px Georgia,serif}
+.seat .cards{clear:both}
+#code-hint{color:var(--muted);flex-basis:100%}
+@media(max-width:460px){.seat-monogram{float:none;width:21px;font-size:11px;margin:0 0 2px}.rail-details i{opacity:.8}.stage{border-radius:20px}}

@@ -15,7 +15,10 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
     assert.equal(response.status,status,JSON.stringify(data));
     return data;
   }
-  const host=await api('create',{name:'Host'});
+  const host=await api('create',{name:'Host',code:'220066'});
+  assert.equal(host.code,'220066');
+  await api('create',{name:'Second Host',code:'220066'},409);
+  await api('create',{name:'Second Host',code:'12345'},400);
   const guest=await api('join',{code:host.code,name:'Friend'});
   const H={code:host.code,token:host.token};
   const G={code:host.code,token:guest.token};
@@ -47,6 +50,7 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
   assert.deepEqual(folded.result.names,['Host']);
   assert.equal(folded.result.reveal,false);
 });
+
 
 
 
