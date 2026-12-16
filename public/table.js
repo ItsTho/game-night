@@ -147,6 +147,30 @@ function updateCountdown(){
   const remaining=room.nextDealAt?Math.max(0,Math.ceil((room.nextDealAt-Date.now())/1000)):null;
   $('deal-status').textContent=remaining===null?'':remaining?'Next deal in '+remaining+'s':'Dealing…';
 }
+function updateRaiseQuote(){
+  if(!room)return;
+  const self=room.players.find(player=>player.self);
+  const amount=Number($('amount').value);
+  const valid=Number.isInteger(amount)&&amount>0&&amount<=100000;
+  const raises=$('raise-quote');
+  if(!room.own.active || !valid){
+    raises.textContent=room.own.active?'Enter a whole amount from ₹1 to ₹1,00,000.':'';
+    return;
+  }
+  const level=room.level+amount;
+  const cost=Math.ceil(Math.max(0,level-self.matched)/(self.seen?1:2));
+  raises.textContent=cost>self.balance
+    ? 'Costs '+format(cost)+' · Balance '+format(self.balance)
+    : 'Costs '+format(cost)+' · New table bet '+format(level)+(self.seen?'':' · Blind');
+}
+function updateTurnPanel(){
+  $('round-label').textContent=room.phase==='lobby'?'Waiting for players':'Hand '+room.handNumber;
+  $('wager-label').textContent=room.phase==='playing'
+    ? (room.level?'Table bet '+format(room.level):'Betting open')
+    : room.phase==='finished'?'Hand complete':'Room open';
+  updateRaiseQuote();
+}
+$('amount').addEventListener('input',updateRaiseQuote);
 function render() {
   $('lobby').hidden=!!room;
   $('game').hidden=!room;
@@ -195,6 +219,7 @@ function render() {
     return seat;
   }));
   updateCountdown();
+  updateTurnPanel();
   if(room.phase==='playing' && animatedHand!==room.handNumber){
     animatedHand=room.handNumber;
     dealAnimation();
@@ -254,7 +279,11 @@ async function sync(action='state',amount) {
   if(!session || busy || (action==='state' && reading))return;
   const current=++revision;
   const mutation=action!=='state';
-  if(mutation)busy=true; else reading=true;
+  if(mutation){
+    busy=true;
+    for(const button of document.querySelectorAll('[data-action]'))button.disabled=true;
+    $('auto').disabled=true;
+  } else reading=true;
   try {
     const result=await api({...session,action,amount});
     if(current!==revision)return;
@@ -304,6 +333,7 @@ for (const button of document.querySelectorAll('[data-add]')) {
   button.addEventListener('click',()=>{
     const amount=$('amount');
     amount.value=Math.min(Number(amount.max),Math.max(0,Math.floor(amount.valueAsNumber||0))+Number(button.dataset.add));
+    updateRaiseQuote();
   });
 }
 if(localMode){
@@ -341,6 +371,7 @@ if(!localMode)setInterval(()=>{if(!document.hidden)sync();},1800);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
 render();
 sync();
+
 
 
 
