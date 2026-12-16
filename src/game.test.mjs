@@ -21,6 +21,9 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
   const G={code:host.code,token:guest.token};
   await api('state',{...H,token:'a'.repeat(48)},400);
   const dealt=(await api('deal',H)).room;
+  const late=await api('join',{code:host.code,name:'Late'});
+  assert.equal(late.room.own.active,false);
+  assert.equal((await api('state',H)).room.players.find(p=>p.name==='Late').waiting,true);
   assert.equal(dealt.own.cards,null);
   const peek=(await api('peek',H)).room;
   assert.equal(peek.own.cards.length,3);
@@ -34,14 +37,16 @@ test('two browser sessions can play one hand without leaking cards',async t=>{
   const settled=(await api('show',H)).room;
   assert.equal(settled.pot,0);
   assert.equal(settled.result.amount,77);
-  assert.equal(settled.players.reduce((sum,p)=>sum+p.balance,0),2000);
-  assert.equal(new Set(settled.players.flatMap(p=>p.shown).map(c=>c.rank+c.suit)).size,6);
+  assert.equal(settled.players.reduce((sum,p)=>sum+p.balance,0),3000);
+  assert.equal(new Set(settled.players.flatMap(p=>p.shown??[]).map(c=>c.rank+c.suit)).size,6);
   await api('deal',H);
   await api('auto',G);
   assert.equal((await api('raise',{...H,amount:20})).room.pot,20);
+  await api('fold',{code:late.code,token:late.token});
   const folded=(await api('fold',G)).room;
   assert.deepEqual(folded.result.names,['Host']);
   assert.equal(folded.result.reveal,false);
 });
+
 
 

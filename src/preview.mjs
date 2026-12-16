@@ -22,8 +22,8 @@ export function memoryStore() {
 }
 export const previewServer = () => {
   const api=roomHandler(memoryStore());
-  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/local.html':'local.html'};
-  const types = {html:'text/html',css:'text/css',js:'text/javascript'};
+  const assets = {'/':'index.html','/table.css':'table.css','/table.js':'table.js','/game.mjs':'game.mjs','/local.html':'local.html'};
+  const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript'};
   return createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost');
@@ -43,4 +43,5 @@ export const previewServer = () => {
     }catch{res.writeHead(500).end();}
   });
 };
+
 

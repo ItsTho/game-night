@@ -53,3 +53,8 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
   .controls input[type=number]{width:76px}
   .controls .check{font-size:12px}
 }
+
+#local-seats{display:flex;align-items:end;padding:10px 0}
+#local-seats select{font:inherit;min-height:44px;border:1px solid #805941;border-radius:8px;background:#120d0d;color:var(--ink);padding:8px}
+#game-status{color:var(--gold);font-size:13px}
+#game-status:empty{display:none}

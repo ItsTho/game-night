@@ -723,9 +723,10 @@ controls.append(button('Clear cards', () => {
   }, 'Cards cleared.');
 }, false, true));
 render();
-showScreen('menu');
+showScreen(new URLSearchParams(location.search).get('game') === 'blackjack' ? 'blackjack' : 'menu');
 </script>
 </html>
+
 
 
 
