@@ -178,3 +178,15 @@ test('one player wallet follows Teen Patti and roulette and records admin credit
 });
 
 
+
+test('Signal Draw settles overlapping colors and timed rounds correctly',async()=>{
+  const {modes,nextEnd,settle,drawNumber,numberColors}=await import('../public/draw-game.mjs');
+  assert.deepEqual(modes,[30,60,180,300]);
+  assert.equal(nextEnd(29999,30),30000);
+  assert.equal(nextEnd(30000,30),60000);
+  assert.deepEqual(numberColors(0),['coral','violet']);
+  assert.deepEqual(numberColors(5),['jade','violet']);
+  assert.equal(settle({n5:10,jade:10,violet:10,high:10,low:10},5),175);
+  assert.equal(settle({n5:10,low:10},9),0);
+  for(let i=0;i<10;i++)assert.ok(drawNumber()>=0&&drawNumber()<10);
+});
